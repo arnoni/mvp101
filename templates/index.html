@@ -303,6 +303,8 @@
         coordinates to begin') }}</div>
     </section>
 
+    <button class="primary-btn share-cta" id="shareBtn" type="button">{{ t.get('share', 'Help a Friend') }}</button>
+
     <!-- DEMAND GAUGE -->
     <section class="card gauge-card">
       <h2 class="section-title">{{ t.get('demand_signal', 'Demand Signal') }}</h2>
@@ -365,7 +367,6 @@
     <!-- UTILITIES -->
     <div class="utility-row">
       <button class="utility-btn" id="reportBtn">{{ t.get('report', 'Report') }}</button>
-      <button class="utility-btn" id="shareBtn">{{ t.get('share', 'Share') }}</button>
       <button class="utility-btn {% if demand_allowed %}active{% else %}accent{% endif %}" id="supportBtn" {% if
         demand_allowed %}aria-disabled="true" {% endif %} data-label-active="{{ t.get('available', 'Available') }}"
         data-label-unlock="{{ t.get('unlock', 'Unlock') }}">
