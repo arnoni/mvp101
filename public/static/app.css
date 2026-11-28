@@ -173,6 +173,7 @@ button { font-family: inherit; }
   box-shadow: 0 10px 24px var(--accent-glow); margin-top: 12px; transition: 0.2s;
 }
 .primary-btn:active:not(:disabled) { transform: scale(0.97); }
+.share-cta { display: block; margin: 0 0 16px; }
 .primary-btn:disabled, .gauge-btn:disabled { opacity: 0.5; filter: grayscale(0.5); cursor: not-allowed; }
 
 /* LANGUAGE SHEET ENHANCEMENTS */
@@ -499,7 +500,7 @@ button { font-family: inherit; }
 .cf-turnstile-container { margin-top: 12px; }
 
 /* UTILITIES */
-.utility-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.utility-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .utility-btn, .footer-btn, .modal-secondary {
   height: 50px; border-radius: 99px; border: 1px solid var(--line);
   background: rgba(14, 44, 82, 0.85); color: var(--text); font-weight: 600; cursor: pointer;
