@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.4">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.5">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -304,6 +304,21 @@
     </section>
 
     <button class="primary-btn share-cta" id="shareBtn" type="button">{{ t.get('share', 'Help a Friend') }}</button>
+
+    <div class="pill stay-rating" role="radiogroup" aria-labelledby="stayRatingLabel">
+      <span id="stayRatingLabel">{{ t.get('rate_stay', 'Rate your stay') }}</span>
+      <div class="stay-rating-stars" dir="ltr">
+        {% for value in range(1, 6) %}
+        <label class="stay-rating-star">
+          <input class="sr-only" type="radio" name="stay-rating" value="{{ value }}"
+                 aria-label="{{ value }} / 5" autocomplete="off">
+          <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+            <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55-4.76-4.64 6.58-.96z"/>
+          </svg>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
 
     <!-- DEMAND GAUGE -->
     <section class="card gauge-card">
