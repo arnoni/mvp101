@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.5">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.6">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -305,9 +305,16 @@
 
     <button class="primary-btn share-cta" id="shareBtn" type="button">{{ t.get('share', 'Help a Friend') }}</button>
 
-    <div class="pill stay-rating" role="radiogroup" aria-labelledby="stayRatingLabel">
-      <span id="stayRatingLabel">{{ t.get('rate_stay', 'Rate your stay') }}</span>
-      <div class="stay-rating-stars" dir="ltr">
+    <div class="pill stay-rating">
+      <button class="stay-rating-help" type="button" popovertarget="stayRatingHint">
+        <span id="stayRatingLabel">{{ t.get('rate_stay', 'Rate My Stay') }}</span>
+        <span aria-hidden="true">ⓘ</span>
+      </button>
+      <div id="stayRatingHint" class="stay-rating-hint" popover="auto">
+        <p>{{ t['rate_stay_hint'] }}</p>
+        <small>{{ t['rate_stay_alpha'] }}</small>
+      </div>
+      <div class="stay-rating-stars" dir="ltr" role="radiogroup" aria-labelledby="stayRatingLabel">
         {% for value in range(1, 6) %}
         <label class="stay-rating-star">
           <input class="sr-only" type="radio" name="stay-rating" value="{{ value }}"
