@@ -1406,6 +1406,41 @@
       item.querySelector(".lang-item__spinner")?.classList.add("hidden");
       setText("langError", err.message || "Could not change language.");
       notify("Could not change language. Please try again.", "error"); } }
+  function bindStayRatingHover() {
+    const trigger = document.querySelector(".stay-rating-help");
+    const hint = trigger?.popoverTargetElement;
+    if (!hint?.showPopover) return;
+
+    let hoverOpened = false;
+    let closeTimer;
+    trigger.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(closeTimer);
+      if (hint.matches(":popover-open")) return;
+      hint.showPopover({ source: trigger });
+      hoverOpened = true;
+    });
+    hint.addEventListener("pointerenter", () => clearTimeout(closeTimer));
+    for (const element of [trigger, hint]) {
+      element.addEventListener("pointerleave", () => {
+        if (hoverOpened) closeTimer = setTimeout(() => hint.hidePopover(), 200);
+      });
+    }
+    trigger.addEventListener("click", (event) => {
+      if (!hoverOpened) return;
+      // Keep a hover preview open when the user explicitly activates it.
+      event.preventDefault();
+      clearTimeout(closeTimer);
+      hoverOpened = false;
+    });
+    hint.addEventListener("beforetoggle", (event) => {
+      if (event.newState === "closed") {
+        clearTimeout(closeTimer);
+        hoverOpened = false;
+      }
+    });
+  }
+
   // ── 13. DOMContentLoaded init
   function insertMagicBanner() {
     if ($("magicSuccessBanner")) return;
@@ -1573,6 +1608,7 @@
     animateGauge($("constructionBand"), $("constructionNeedle"), state.hero.constructionScore || 0);
     animateGauge($("demandBand"), $("demandNeedle"), state.hero.demandScore || 0); }
   function init() {
+    bindStayRatingHover();
     initFrontendSentry();
     installGlobalErrorReporting();
     try {
