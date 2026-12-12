@@ -1540,6 +1540,18 @@
       closeModal(active);
     }); }
   function bindEvents() {
+    const brandTrigger = $("brandTrigger");
+    if (brandTrigger) {
+      const playDrill = () => {
+        if (brandTrigger.classList.contains("is-drilling")) return;
+        brandTrigger.classList.add("is-drilling");
+        window.setTimeout(() => brandTrigger.classList.remove("is-drilling"), 3000);
+      };
+      brandTrigger.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") playDrill();
+      });
+      brandTrigger.addEventListener("click", playDrill);
+    }
     $("locationInput")?.addEventListener("input", () => { resetHeroResultUi(); debouncedParseHeroLocation(); });
     $("locationInput")?.addEventListener("paste", () => { resetHeroResultUi(); });
     $("coordForm")?.addEventListener("submit", (event) => { event.preventDefault(); fetchConstruction({ trigger: "form_submit" }); });
