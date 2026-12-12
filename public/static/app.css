@@ -89,38 +89,52 @@ body {
 .brand-drill-second-layer::after {
   content: "";
   position: absolute;
-  inset: 0 -24px;
-  background-repeat: repeat-x;
+  inset: -140px -36px;
   animation: brand-snow-fall 3s linear both;
 }
 
 .brand-drill-second-layer::before {
-  --snow-drift: 20px;
-  background-size: 193px 100%;
+  --snow-drift: 28px;
+  --snow-drop: 66px;
+  --snow-opacity: 0.75;
+  background-size: 234px 227px;
   background-image:
-    radial-gradient(circle at 12% 18%, #fff 0 2px, transparent 3px),
-    radial-gradient(circle at 37% 52%, #eefaff 0 1px, transparent 2px),
-    radial-gradient(circle at 58% 85%, #fff 0 2px, transparent 3px),
-    radial-gradient(circle at 74% 34%, #eaf7ff 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 92% 70%, #fff 0 2.5px, transparent 3.5px);
+    radial-gradient(circle at 17% 25%, #f5fbff 0 2px, #d5ebff96 3px, transparent 6px),
+    radial-gradient(circle at 43% 77%, #fff 0 3px, #e1f0ff8c 5px, transparent 8px),
+    radial-gradient(circle at 64% 43%, #f2faff 0 3px, #d5ebff96 4px, transparent 7px),
+    radial-gradient(circle at 83% 93%, #fff 0 2px, #d5ebff96 3px, transparent 5px);
 }
 
 .brand-drill-second-layer::after {
-  --snow-drift: -16px;
-  opacity: 0.65;
-  background-size: 157px 100%;
+  --snow-drift: -22px;
+  --snow-drop: 118px;
+  --snow-opacity: 0.87;
+  background-size: 317px 291px;
   background-image:
-    radial-gradient(circle at 8% 61%, #eaf7ff 0 1px, transparent 2px),
-    radial-gradient(circle at 32% 27%, #fff 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 49% 94%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 68% 7%, #eefaff 0 1px, transparent 2px),
-    radial-gradient(circle at 85% 45%, #fff 0 1.5px, transparent 2.5px);
+    radial-gradient(ellipse 9px 8px at 13% 54%, #fff 0 28%, #e1f0ffbc 49%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 39% 16%, #fff 0 30%, #e1f0ffa6 57%, transparent 100%),
+    radial-gradient(ellipse 10px 9px at 67% 81%, #fff 0 28%, #d5ebffb8 52%, transparent 100%),
+    radial-gradient(ellipse 7px 7px at 88% 35%, #fff 0 32%, #e1f0ffa6 58%, transparent 100%);
+}
+
+.brand-christmas-sleigh {
+  position: absolute;
+  top: clamp(64px, 17vh, 150px);
+  left: 0;
+  width: clamp(230px, 46vw, 480px);
+  height: auto;
+  animation: brand-sleigh-crossing 3s linear both;
 }
 
 @keyframes brand-snow-fall {
-  from { transform: translate3d(0, -100%, 0); }
-  50% { transform: translate3d(var(--snow-drift), 0, 0); }
-  to { transform: translate3d(0, 100%, 0); }
+  from { opacity: 0; transform: translate3d(0, -16px, 0); }
+  16%, 77% { opacity: var(--snow-opacity); }
+  to { opacity: 0; transform: translate3d(var(--snow-drift), var(--snow-drop), 0); }
+}
+
+@keyframes brand-sleigh-crossing {
+  from { transform: translate3d(100vw, 0, 0); }
+  to { transform: translate3d(-100%, 0, 0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
