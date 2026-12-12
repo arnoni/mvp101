@@ -352,6 +352,7 @@ body:has(.location-picker[open]) { overflow: hidden; }
 .location-picker p { color: #c5d6e7; font-size: 14px; margin: 10px 0; }
 .location-picker .primary-btn { min-height: 50px; height: auto; padding: 12px; font-size: 16px; }
 #pickerBenefit { margin: 6px 0 4px; font-size: 15px; color: var(--text); }
+#pickerCoverage { margin: 6px 0 0; font-size: 13px; color: #a6e1ff; }
 #pickerOpenMap {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 56px; font-size: 17px; line-height: 1.3;

@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
   <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.15">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.16">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -1030,8 +1030,9 @@
     </div>
     <div id="pickerChoices">
       <p id="pickerBenefit">{{ t.map_benefit }}</p>
+      <p id="pickerCoverage">{{ t.map_coverage }}</p>
       <button type="button" class="primary-btn" id="pickerOpenMap" autofocus
-        aria-describedby="pickerBenefit pickerPrivacy">
+        aria-describedby="pickerBenefit pickerCoverage pickerPrivacy">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
         </svg>{{ t.map_drop }}

@@ -87,6 +87,10 @@ def test_pick_and_change_location():
         options = page.locator("#pickerOptions summary")
         links = page.locator(".map-shortcuts")
         expect(page.locator("#pickerOpenMap")).to_be_focused()
+        expect(page.locator("#pickerOpenMap")).to_have_accessible_name("Drop a pin on the map")
+        coverage = page.locator("#pickerCoverage")
+        expect(coverage).to_be_visible()
+        expect(coverage).to_have_text("We currently cover Da Nang only. More cities are planned.")
         expect(links).to_be_hidden()
         expect(page.locator("#pickerManual")).to_have_count(0)
         options.tap()
@@ -114,11 +118,13 @@ def test_pick_and_change_location():
         page.tap("#pickerOpenMap")
         page.wait_for_selector("#pickerMap .leaflet-tile-loaded")
         expect(page.locator("#pickerConfirm")).to_be_disabled()
-        page.tap("#pickerMap", position={"x": 160, "y": 155})
+        page.tap("#pickerMap")  # A new selection starts at the center of Da Nang.
         page.tap("#pickerConfirm")
         expect(action).to_be_enabled()
         original = hero.input_value()
         assert parsed_pins == [(original, *map(float, original.split(",")))]
+        _, lat, lon = parsed_pins[0]
+        assert abs(lat - 16.0544) < 0.0005 and abs(lon - 108.2022) < 0.0005
         expect(page.locator("#parsedPreview")).to_contain_text(original)
         page.evaluate("window.onTurnstileExpired()")
         expect(action).to_be_disabled()
@@ -141,6 +147,8 @@ def test_pick_and_change_location():
         expect(page.locator("#reportError")).to_be_visible()
         assert not reports
         report.tap()
+        expect(coverage).to_be_visible()
+        expect(page.locator("#pickerOpenMap")).to_have_accessible_name("Drop a pin on the map")
         expect(links).to_be_hidden()
         options.tap()
         expect(links).to_be_visible()
