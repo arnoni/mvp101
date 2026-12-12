@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
   <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.14">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.15">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -1029,15 +1029,24 @@
       <button type="button" id="pickerClose" aria-label="{{ t.modal_close }}">×</button>
     </div>
     <div id="pickerChoices">
-      <button type="button" class="primary-btn" id="pickerOpenMap">{{ t.map_drop }}</button>
-      <p>{{ t.map_privacy }}</p>
-      <div class="map-shortcuts">
-        <a id="pickerAndroid" href="geo:16.0544,108.2022?z=13" hidden>{{ t.map_android }} ↗</a>
-        <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=16.0544%2C108.2022&amp;zoom=13" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-        <a href="https://maps.apple.com/?ll=16.0544,108.2022&amp;z=13" target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
-      </div>
-      <p>{{ t.map_copy }}</p>
-      <button type="button" class="picker-alt" id="pickerManual">{{ t.map_manual }}</button>
+      <p id="pickerBenefit">{{ t.map_benefit }}</p>
+      <button type="button" class="primary-btn" id="pickerOpenMap" autofocus
+        aria-describedby="pickerBenefit pickerPrivacy">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+        </svg>{{ t.map_drop }}
+      </button>
+      <p id="pickerPrivacy">{{ t.map_privacy }}</p>
+      <details id="pickerOptions">
+        <summary>{{ t.map_options }}</summary>
+        <p>{{ t.map_copy }}</p>
+        <div class="map-shortcuts">
+          <a id="pickerAndroid" href="geo:16.0544,108.2022?z=13" hidden>{{ t.map_android }} ↗</a>
+          <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=16.0544%2C108.2022&amp;zoom=13" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
+          <a href="https://maps.apple.com/?ll=16.0544,108.2022&amp;z=13" target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
+        </div>
+        <p>{{ t.map_manual_hint }}</p>
+      </details>
     </div>
     <div id="pickerMapView" hidden>
       <p id="pickerHint">{{ t.map_hint }}</p>
@@ -1047,7 +1056,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.8"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.9"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

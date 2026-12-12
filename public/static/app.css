@@ -351,7 +351,27 @@ body:has(.location-picker[open]) { overflow: hidden; }
 #pickerClose { font-size: 26px; width: 44px; background: #ffffff0d; border-radius: 50%; }
 .location-picker p { color: #c5d6e7; font-size: 14px; margin: 10px 0; }
 .location-picker .primary-btn { min-height: 50px; height: auto; padding: 12px; font-size: 16px; }
-.map-shortcuts { margin-top: 18px; }
+#pickerBenefit { margin: 6px 0 4px; font-size: 15px; color: var(--text); }
+#pickerOpenMap {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; font-size: 17px; line-height: 1.3;
+}
+#pickerOpenMap svg { flex: none; }
+#pickerPrivacy { font-size: 12px; margin: 12px 0 16px; }
+#pickerOptions { border-top: 1px solid var(--line); }
+#pickerOptions summary {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; margin-top: 4px; font-size: 14px; font-weight: 600;
+  color: #a6e1ff; cursor: pointer; list-style: none;
+}
+#pickerOptions summary::-webkit-details-marker { display: none; }
+#pickerOptions summary::after {
+  content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#pickerOptions[open] summary::after { transform: translateY(2px) rotate(225deg); }
+#pickerOptions p { margin: 4px 0 12px; }
+#pickerOptions p:last-child { margin: 12px 0 4px; font-size: 13px; }
 .map-shortcuts a, .picker-alt {
   text-align: center; padding: 12px 8px; border-radius: 14px;
   border: 1px solid #ffffff30; font-size: 14px; font-weight: 600;

@@ -1544,6 +1544,7 @@
     const dialog = $("locationPicker");
     if (!dialog?.showModal) return;
     const choices = $("pickerChoices");
+    const options = $("pickerOptions");
     const mapView = $("pickerMapView");
     const confirm = $("pickerConfirm");
     const error = $("pickerError");
@@ -1560,6 +1561,7 @@
       error.hidden = true;
       mapView.hidden = true;
       choices.hidden = false;
+      options.open = false;
     }
     function open(input) {
       field = input;
@@ -1592,12 +1594,12 @@
     for (const link of choices.querySelectorAll("a")) {
       link.addEventListener("click", () => finish(true));
     }
-    $("pickerManual").addEventListener("click", () => finish(true));
     $("pickerClose").addEventListener("click", () => finish(true));
     dialog.addEventListener("cancel", (event) => { event.preventDefault(); finish(true); });
     $("pickerBack").addEventListener("click", () => {
       showChoices();
-      $("pickerOpenMap").focus();
+      options.open = true;
+      options.querySelector("summary").focus();
     });
     $("pickerConfirm").addEventListener("click", () => {
       if (!selection) return;
