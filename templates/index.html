@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.8">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.10">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -121,13 +121,14 @@
     <header class="topbar">
       <div class="pill status-pill" id="userMenuBtn" role="button" tabindex="0">{{ "Joined" if initial_tier|lower == "simulated_paid" else initial_tier|capitalize }}</div>
       <h1 class="brand">
-        <button class="brand-trigger" id="brandTrigger" type="button">
+        <button class="brand-trigger" id="brandTrigger" type="button" data-second-layer-enabled="true">
           <span class="brand-wordmark">{{ t.get('title', 'DillDrill') }}<sup>™</sup></span>
           <span class="brand-drill" aria-hidden="true">
             <span class="brand-drill-body"></span>
             <span class="brand-drill-auger"></span>
             <span class="brand-drill-dust"></span>
           </span>
+          <span class="brand-drill-second-layer" aria-hidden="true"></span>
         </button>
       </h1>
       <button class="pill" id="langOpenBtn">{{ current_lang|upper }}</button>

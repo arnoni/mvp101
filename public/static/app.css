@@ -76,6 +76,59 @@ body {
 
 .brand-trigger.is-drilling .brand-drill { display: block; }
 
+.brand-drill-second-layer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.brand-drill-second-layer::before,
+.brand-drill-second-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0 -24px;
+  background-repeat: repeat-x;
+  animation: brand-snow-fall 3s linear both;
+}
+
+.brand-drill-second-layer::before {
+  --snow-drift: 20px;
+  background-size: 193px 100%;
+  background-image:
+    radial-gradient(circle at 12% 18%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 37% 52%, #eefaff 0 1px, transparent 2px),
+    radial-gradient(circle at 58% 85%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 74% 34%, #eaf7ff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 92% 70%, #fff 0 2.5px, transparent 3.5px);
+}
+
+.brand-drill-second-layer::after {
+  --snow-drift: -16px;
+  opacity: 0.65;
+  background-size: 157px 100%;
+  background-image:
+    radial-gradient(circle at 8% 61%, #eaf7ff 0 1px, transparent 2px),
+    radial-gradient(circle at 32% 27%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 49% 94%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 7%, #eefaff 0 1px, transparent 2px),
+    radial-gradient(circle at 85% 45%, #fff 0 1.5px, transparent 2.5px);
+}
+
+@keyframes brand-snow-fall {
+  from { transform: translate3d(0, -100%, 0); }
+  50% { transform: translate3d(var(--snow-drift), 0, 0); }
+  to { transform: translate3d(0, 100%, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-trigger.is-drilling[data-second-layer-enabled="true"] .brand-drill-second-layer {
+    display: block;
+  }
+}
+
 .brand-drill::after {
   content: "";
   position: absolute;
