@@ -6,6 +6,7 @@ Requires local Chrome. No external maps, verification, or report services are co
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from jinja2 import Environment, FileSystemLoader
@@ -17,13 +18,15 @@ from app.services.i18n import LANG_META, get_translations
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_pick_and_change_location():
+@pytest.mark.parametrize("lang", LANG_META)
+def test_pick_and_change_location(lang):
+    labels = get_translations(lang)
     api = FastAPI()
     api.include_router(router, prefix="/api")
     template = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=True)
     html = template.get_template("index.html").render(
-        t=get_translations(), LANG_META=LANG_META, settings={}, initial_turnstile_required=True,
-        turnstile_site_key="test", current_lang="en",
+        t=labels, LANG_META=LANG_META, settings={}, initial_turnstile_required=True,
+        turnstile_site_key="test", current_lang=lang,
     )
     tiles = []
     parsed_pins = []
@@ -80,28 +83,45 @@ def test_pick_and_change_location():
           reset() {}, remove() {}
         }""")
         page.goto("https://picker.test/")
+        expect(page.locator("html")).to_have_attribute("lang", lang)
         hero = page.locator("#locationInput")
         report = page.locator("#reportLocationInput")
         action = page.locator("#mainActionBtn")
+        expect(hero).to_have_attribute("placeholder", labels["placeholder"])
+        expect(report).to_have_attribute("placeholder", labels["location_placeholder"])
+        expect(page.locator(".map-trigger")).to_have_text([labels["map_pick"]] * 2)
         hero.tap()
         options = page.locator("#pickerOptions summary")
         links = page.locator(".map-shortcuts")
         expect(page.locator("#pickerOpenMap")).to_be_focused()
-        expect(page.locator("#pickerOpenMap")).to_have_accessible_name("Drop a pin on the map")
+        expect(page.locator("#pickerTitle")).to_have_text(labels["map_pick"])
+        expect(page.locator("#pickerClose")).to_have_accessible_name(labels["modal_close"])
+        expect(page.locator("#pickerBenefit")).to_have_text(labels["map_benefit"])
+        expect(page.locator("#pickerPrivacy")).to_have_text(labels["map_privacy"])
+        expect(options).to_have_text(labels["map_options"])
+        expect(page.locator("#pickerOpenMap")).to_have_accessible_name(labels["map_drop"])
         coverage = page.locator("#pickerCoverage")
         expect(coverage).to_be_visible()
-        expect(coverage).to_have_text("We currently cover Da Nang only. More cities are planned.")
+        expect(coverage).to_have_text(labels["map_coverage"])
         expect(links).to_be_hidden()
         expect(page.locator("#pickerManual")).to_have_count(0)
         options.tap()
         expect(page.locator("#pickerAndroid")).to_be_visible()
-        expect(links.get_by_text("Google Maps")).to_be_visible()
-        expect(links.get_by_text("Apple Maps")).to_be_visible()
+        expect(page.locator("#pickerAndroid")).to_contain_text(labels["map_android"])
+        expect(page.locator("#pickerOptions p")).to_have_text(
+            [labels["map_copy"], labels["map_manual_hint"]]
+        )
+        expect(links.get_by_text(labels["map_google"])).to_be_visible()
+        expect(links.get_by_text(labels["map_apple"])).to_be_visible()
         options.tap()
         expect(links).to_be_hidden()
         assert not tiles
         page.tap("#pickerOpenMap")
         expect(page.locator("#pickerError")).to_be_visible()
+        expect(page.locator("#pickerError")).to_have_text(labels["map_error"])
+        expect(page.locator("#pickerHint")).to_have_text(labels["map_hint"])
+        expect(page.locator("#pickerConfirm")).to_have_text(labels["map_confirm"])
+        expect(page.locator("#pickerBack")).to_have_text(labels["map_options"])
         page.tap("#pickerMap")
         expect(page.locator("#pickerConfirm")).to_be_disabled()
         page.tap("#pickerBack")
@@ -109,6 +129,10 @@ def test_pick_and_change_location():
         expect(links).to_be_visible()
         page.tap("#pickerClose")
         expect(hero).to_be_focused()
+        hero.fill("invalid")
+        expect(page.locator("#coordError")).to_have_text(labels["error_location_input"])
+        hero.fill("10.7769, 106.7009")
+        expect(page.locator("#coordError")).to_have_text(labels["error_location_not_supported"])
         hero.fill("https://www.google.com/maps?q=16.0544,108.2022")
         expect(action).to_be_enabled()
         hero.clear()
@@ -118,6 +142,10 @@ def test_pick_and_change_location():
         page.tap("#pickerOpenMap")
         page.wait_for_selector("#pickerMap .leaflet-tile-loaded")
         expect(page.locator("#pickerConfirm")).to_be_disabled()
+        for direction in ("in", "out"):
+            zoom = page.locator(f".leaflet-control-zoom-{direction}")
+            expect(zoom).to_have_accessible_name(labels[f"map_zoom_{direction}"])
+        expect(page.locator(".leaflet-control-attribution a")).to_have_text(labels["map_contributors"])
         page.tap("#pickerMap")  # A new selection starts at the center of Da Nang.
         page.tap("#pickerConfirm")
         expect(action).to_be_enabled()
@@ -125,6 +153,7 @@ def test_pick_and_change_location():
         assert parsed_pins == [(original, *map(float, original.split(",")))]
         _, lat, lon = parsed_pins[0]
         assert abs(lat - 16.0544) < 0.0005 and abs(lon - 108.2022) < 0.0005
+        expect(page.locator("#parsedPreview")).to_contain_text(labels["parsed_as"])
         expect(page.locator("#parsedPreview")).to_contain_text(original)
         page.evaluate("window.onTurnstileExpired()")
         expect(action).to_be_disabled()
@@ -148,12 +177,15 @@ def test_pick_and_change_location():
         assert not reports
         report.tap()
         expect(coverage).to_be_visible()
-        expect(page.locator("#pickerOpenMap")).to_have_accessible_name("Drop a pin on the map")
+        expect(page.locator("#pickerOpenMap")).to_have_accessible_name(labels["map_drop"])
         expect(links).to_be_hidden()
         options.tap()
         expect(links).to_be_visible()
         page.tap("#pickerClose")
         expect(report).to_be_focused()
+        report.fill("10.7769, 106.7009")
+        expect(page.locator("#reportLocationError")).to_have_text(labels["error_location_not_supported"])
+        report.clear()
         page.tap('[data-location-field="reportLocationInput"]')
         expect(links).to_be_hidden()
         page.tap("#pickerOpenMap")

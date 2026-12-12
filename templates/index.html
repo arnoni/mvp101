@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ lang|default('en') }}">
+<html lang="{{ current_lang if current_lang in LANG_META else 'en' }}">
 
 <head>
   <meta charset="utf-8">
@@ -81,6 +81,9 @@
   data-label-demand-unlocked="{{ t.get('available', 'Available') }} ✓"
   data-label-demand-locked="{{ t.get('locked', 'Locked') }} 🔒"
   data-label-parsed-as="{{ t.get('parsed_as', 'Parsed as:') }}"
+  data-label-parsing-location="{{ t.parsing_location }}"
+  data-label-error-location-input="{{ t.error_location_input }}"
+  data-label-error-location-check="{{ t.error_location_check }}"
   data-label-parsing-link="{{ t.get('parsing_link', 'Parsing link...') }}"
   data-label-pass-activated-toast="{{ t.get('pass_activated_toast', '🎉 Pass Activated! You now have full access.') }}"
   data-label-coordinates-changed="{{ t.get('coordinates_changed', 'Coordinates changed') }}"
@@ -190,7 +193,7 @@
     {% endmacro %}
     <!-- INPUT STATE -->
     <section class="card input-card">
-      <h2 class="sr-only">Location Entry</h2>
+      <h2 class="sr-only">{{ t.map_pick }}</h2>
       <p class="helper">{{ t.input_label }}</p>
       <form id="coordForm" novalidate>
         <div class="field field-full">
@@ -1043,21 +1046,23 @@
         <p>{{ t.map_copy }}</p>
         <div class="map-shortcuts">
           <a id="pickerAndroid" href="geo:16.0544,108.2022?z=13" hidden>{{ t.map_android }} ↗</a>
-          <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=16.0544%2C108.2022&amp;zoom=13" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-          <a href="https://maps.apple.com/?ll=16.0544,108.2022&amp;z=13" target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
+          <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=16.0544%2C108.2022&amp;zoom=13" target="_blank" rel="noopener noreferrer">{{ t.map_google }} ↗</a>
+          <a href="https://maps.apple.com/?ll=16.0544,108.2022&amp;z=13" target="_blank" rel="noopener noreferrer">{{ t.map_apple }} ↗</a>
         </div>
         <p>{{ t.map_manual_hint }}</p>
       </details>
     </div>
     <div id="pickerMapView" hidden>
       <p id="pickerHint">{{ t.map_hint }}</p>
-      <div id="pickerMap" role="region" aria-label="{{ t.map_drop }}" aria-describedby="pickerHint"></div>
+      <div id="pickerMap" role="region" aria-label="{{ t.map_drop }}" aria-describedby="pickerHint"
+        data-zoom-in="{{ t.map_zoom_in }}" data-zoom-out="{{ t.map_zoom_out }}"
+        data-contributors="{{ t.map_contributors }}"></div>
       <p id="pickerError" role="alert" hidden>{{ t.map_error }}</p>
       <button type="button" class="primary-btn" id="pickerConfirm" disabled>{{ t.map_confirm }}</button>
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.9"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.10"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

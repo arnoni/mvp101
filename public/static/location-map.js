@@ -7,11 +7,20 @@ export function showLocationMap(container, current, onSelect, onError) {
   const start = current && coverage.contains(current) ? current : null;
   const map = L.map(container, {
     minZoom: 12, maxZoom: 19, maxBounds: coverage, maxBoundsViscosity: 1,
-    doubleClickZoom: false, attributionControl: false
+    doubleClickZoom: false, zoomControl: false, attributionControl: false
   }).setView(start || [16.0544, 108.2022], start ? 17 : 13);
+  L.control.zoom({
+    zoomInTitle: container.dataset.zoomIn,
+    zoomOutTitle: container.dataset.zoomOut
+  }).addTo(map);
   L.control.attribution({ prefix: false }).addTo(map);
+  const credit = document.createElement("a");
+  credit.href = "https://www.openstreetmap.org/copyright";
+  credit.target = "_blank";
+  credit.rel = "noopener noreferrer";
+  credit.textContent = container.dataset.contributors;
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+    attribution: `&copy; ${credit.outerHTML}`,
     referrerPolicy: "origin", crossOrigin: "anonymous", maxZoom: 19
   });
   let failed = false;

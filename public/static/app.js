@@ -685,6 +685,13 @@
     state.coords = { lat: null, lng: null, valid: false, key: null };
     state.input.preview = "";
     updateButtons(); }
+  function locationErrorMessage(err) {
+    const labels = document.body.dataset;
+    const code = err.data?.detail?.error_code || err.errorCode;
+    if (code === "SHORT_URL_RESOLUTION_BLOCKED") return labels.labelErrorShortUrlBlocked;
+    if (code === "LOCATION_NOT_SUPPORTED") return labels.labelErrorLocationNotSupported;
+    return err.status === 422 ? labels.labelErrorLocationInput : labels.labelErrorLocationCheck;
+  }
   function displayParseError(message) {
     setHidden("parsedPreview", true);
     setText("coordError", message);
@@ -700,14 +707,14 @@
       setText("coordError", "");
       clearHeroCoords();
       return; }
-    if (state.input.kind === "invalid") { displayParseError("Please use a Google Maps link or latitude/longitude coordinates.");
+    if (state.input.kind === "invalid") { displayParseError(document.body.dataset.labelErrorLocationInput);
       return; }
     const controller = new AbortController();
     parseAbortController = controller;
     setText("coordError", "");
     const preview = $("parsedPreview");
     if (preview) {
-      preview.textContent = state.input.kind === "google_maps_short_url" ? (document.body.dataset.labelParsingLink || "Parsing link...") : "Parsing location...";
+      preview.textContent = state.input.kind === "google_maps_short_url" ? document.body.dataset.labelParsingLink : document.body.dataset.labelParsingLocation;
       preview.classList.remove("hidden"); }
     try { const { data } = await apiPost("/api/parse-location", { location_input: raw }, { signal: controller.signal });
       if (controller.signal.aborted) return;
@@ -718,7 +725,6 @@
         preview.classList.remove("hidden"); }
     } catch (err) { if (controller.signal.aborted || err?.name === "AbortError") return;
       const code = err.errorCode;
-      const fallback = code === "SHORT_URL_RESOLUTION_BLOCKED" ? document.body.dataset.labelErrorShortUrlBlocked : code === "LOCATION_NOT_SUPPORTED" ? document.body.dataset.labelErrorLocationNotSupported : null;
       if (err?.name !== "AbortError") {
         try {
           console.warn(JSON.stringify({
@@ -735,7 +741,7 @@
           window.posthog?.flush?.();
         } catch (_) {}
       }
-      displayParseError(fallback || err.message || "Could not read that location input.");
+      displayParseError(locationErrorMessage(err));
     } finally { if (parseAbortController === controller) parseAbortController = null;
       updateButtons(); } }
   const debouncedParseHeroLocation = debounce(parseHeroLocation, 350);
@@ -813,7 +819,7 @@
   async function fetchConstruction(options = {}) {
     logSearchEvent("search_submit_clicked", { trigger: options.trigger || "unknown" });
     if (searchRequestInFlight || state.hero.searchRequestInFlight) return blockSearchSubmit("request_in_flight", "A search is already running. Please wait.");
-    if (!state.coords.valid) return blockSearchSubmit("invalid_location", state.input.error || "Please enter a valid location before searching.");
+    if (!state.coords.valid) return blockSearchSubmit("invalid_location", state.input.error || document.body.dataset.labelCoordinatesNotSet);
     const turnstileToken = getHeroTurnstileToken();
     const turnstileRequiredForSearch = isHeroTurnstileRequired();
     if (turnstileRequiredForSearch && !turnstileToken) {
@@ -1248,8 +1254,8 @@
       setText("reportLocationError", "");
     } catch (err) { if (controller.signal.aborted || err?.name === "AbortError") return;
       state.report.locationParsed = null;
-      state.report.locationError = err.message;
-      setText("reportLocationError", err.message || "Could not read that location.");
+      state.report.locationError = locationErrorMessage(err);
+      setText("reportLocationError", state.report.locationError);
     } finally { if (reportParseAbortController === controller) reportParseAbortController = null; } }
   const debouncedParseReportLocation = debounce(parseReportLocation, 350);
   async function submitReport(event) { event?.preventDefault?.();
@@ -1618,7 +1624,7 @@
         confirm.disabled = failed || !selection;
       }
       try {
-        const { showLocationMap } = await import("/static/location-map.js");
+        const { showLocationMap } = await import("/static/location-map.js?v=2");
         if (id !== viewId || !dialog.open) return;
         const current = field.id === "reportLocationInput" ? state.report.locationParsed
           : state.coords.valid ? state.coords : null;
