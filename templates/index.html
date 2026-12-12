@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.12">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.13">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -295,7 +295,11 @@
         coordinates to begin') }}</div>
     </section>
 
-    <button class="primary-btn share-cta" id="shareBtn" type="button">{{ t.get('share', 'Help a Friend') }}</button>
+    <div class="hinted-action share-action">
+      <button class="primary-btn" id="shareBtn" type="button">{{ t.get('share', 'Help a Friend') }}</button>
+      <button class="action-help" type="button" popovertarget="shareHint" aria-label="{{ t['share_hint'] }}">ⓘ</button>
+      <div id="shareHint" class="action-hint" popover="auto">{{ t['share_hint'] }}</div>
+    </div>
 
     <div class="pill stay-rating">
       <button class="stay-rating-help" type="button" popovertarget="stayRatingHint">
@@ -319,13 +323,13 @@
       </div>
     </div>
 
-    <div class="join-action">
+    <div class="hinted-action join-action">
       <button class="primary-btn{% if demand_allowed %} active{% endif %}" id="supportBtn" type="button"
               {% if demand_allowed %}disabled aria-disabled="true"{% endif %}
               data-label-active="{{ t.get('available', 'Available') }}" data-label-unlock="{{ t.get('unlock', 'Join') }}">
         {{ t.get('available', 'Available') if demand_allowed else t.get('unlock', 'Join') }}
       </button>
-      <button class="join-help" type="button" popovertarget="joinHint" aria-label="{{ t['join_benefits'] }}">ⓘ</button>
+      <button class="action-help" type="button" popovertarget="joinHint" aria-label="{{ t['join_benefits'] }}">ⓘ</button>
       <div id="joinHint" class="action-hint" popover="auto">{{ t['join_hint'] }}</div>
     </div>
 
@@ -389,7 +393,11 @@
     </section>
 
     <!-- UTILITIES -->
-    <button class="utility-btn" id="reportBtn" type="button">{{ t.get('report', 'Report') }}</button>
+    <div class="hinted-action report-action">
+      <button class="utility-btn" id="reportBtn" type="button">{{ t.get('report', 'Report') }}</button>
+      <button class="action-help" type="button" popovertarget="reportHint" aria-label="{{ t['report_hint'] }}">ⓘ</button>
+      <div id="reportHint" class="action-hint" popover="auto">{{ t['report_hint'] }}</div>
+    </div>
     <button class="footer-btn" id="aboutBtn">{{ t.get('about_faq_legal', 'About · FAQ · Legal') }}</button>
     <div style="text-align: center; font-size: 13px; color: var(--muted); margin-top: 16px;">{{ t.get('rights', '© 2026 DillDrill. All rights reserved.') }}</div>
 
@@ -998,7 +1006,7 @@
     </dialog>
   </main>
 
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.6"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.7"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

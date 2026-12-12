@@ -1619,7 +1619,9 @@
     animateGauge($("demandBand"), $("demandNeedle"), state.hero.demandScore || 0); }
   function init() {
     bindHintHover(document.querySelector(".stay-rating-help"));
-    bindHintHover(document.querySelector(".join-help"), document.querySelector(".join-action"));
+    document.querySelectorAll(".action-help").forEach((trigger) => {
+      bindHintHover(trigger, trigger.closest(".hinted-action"));
+    });
     initFrontendSentry();
     installGlobalErrorReporting();
     try {
