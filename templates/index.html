@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.11">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.12">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -302,7 +302,7 @@
         <span id="stayRatingLabel">{{ t.get('rate_stay', 'Rate My Stay') }}</span>
         <span aria-hidden="true">ⓘ</span>
       </button>
-      <div id="stayRatingHint" class="stay-rating-hint" popover="auto">
+      <div id="stayRatingHint" class="action-hint" popover="auto">
         <p>{{ t['rate_stay_hint'] }}</p>
         <small>{{ t['rate_stay_alpha'] }}</small>
       </div>
@@ -317,6 +317,16 @@
         </label>
         {% endfor %}
       </div>
+    </div>
+
+    <div class="join-action">
+      <button class="primary-btn{% if demand_allowed %} active{% endif %}" id="supportBtn" type="button"
+              {% if demand_allowed %}disabled aria-disabled="true"{% endif %}
+              data-label-active="{{ t.get('available', 'Available') }}" data-label-unlock="{{ t.get('unlock', 'Join') }}">
+        {{ t.get('available', 'Available') if demand_allowed else t.get('unlock', 'Join') }}
+      </button>
+      <button class="join-help" type="button" popovertarget="joinHint" aria-label="{{ t['join_benefits'] }}">ⓘ</button>
+      <div id="joinHint" class="action-hint" popover="auto">{{ t['join_hint'] }}</div>
     </div>
 
     <!-- DEMAND GAUGE -->
@@ -379,14 +389,7 @@
     </section>
 
     <!-- UTILITIES -->
-    <div class="utility-row">
-      <button class="utility-btn" id="reportBtn">{{ t.get('report', 'Report') }}</button>
-      <button class="utility-btn {% if demand_allowed %}active{% else %}accent{% endif %}" id="supportBtn" {% if
-        demand_allowed %}aria-disabled="true" {% endif %} data-label-active="{{ t.get('available', 'Available') }}"
-        data-label-unlock="{{ t.get('unlock', 'Unlock') }}">
-        {{ t.get('available', 'Available') if demand_allowed else t.get('unlock', 'Unlock') }}
-      </button>
-    </div>
+    <button class="utility-btn" id="reportBtn" type="button">{{ t.get('report', 'Report') }}</button>
     <button class="footer-btn" id="aboutBtn">{{ t.get('about_faq_legal', 'About · FAQ · Legal') }}</button>
     <div style="text-align: center; font-size: 13px; color: var(--muted); margin-top: 16px;">{{ t.get('rights', '© 2026 DillDrill. All rights reserved.') }}</div>
 
@@ -995,7 +998,7 @@
     </dialog>
   </main>
 
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.5"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.6"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

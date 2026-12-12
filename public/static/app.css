@@ -371,19 +371,27 @@ button { font-family: inherit; }
   align-self: stretch; flex: 1; padding: 4px 8px; min-height: 44px;
   border: 0; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer;
 }
-.stay-rating-hint {
+.join-action { position: relative; margin-bottom: 16px; anchor-name: --join; }
+.join-action .primary-btn { display: block; margin: 0; padding-inline: 52px; }
+.join-help {
+  position: absolute; inset: 8px 8px 8px auto; width: 44px;
+  background: transparent; border: none; border-radius: 50%; color: white; font-size: 20px; cursor: pointer;
+}
+.join-help:is(:hover, :focus-visible) { background: #ffffff26; }
+.action-hint {
   position: fixed; inset: 12px 0 auto; margin: 0 auto; width: min(320px, calc(100vw - 32px));
   padding: 12px 16px; border: 1px solid #365571; border-radius: 16px;
   background: #0a2341; color: var(--text); font-weight: 400; box-shadow: 0 6px 20px #07193580;
 }
 @supports (bottom: anchor(top)) {
-  .stay-rating-hint {
+  .action-hint {
     position-anchor: --stay-rating; inset: auto auto calc(anchor(top) + 6px) anchor(left);
     width: min(320px, anchor-size(width)); margin: 0;
     position-try-fallbacks: flip-block;
   }
+  .join-action .action-hint { position-anchor: --join; }
 }
-.stay-rating-hint small { display: block; margin-top: 6px; color: var(--muted); }
+.action-hint small { display: block; margin-top: 6px; color: var(--muted); }
 .stay-rating-stars { display: flex; }
 .stay-rating-star {
   position: relative; display: grid; place-items: center; cursor: pointer;
@@ -719,13 +727,13 @@ button { font-family: inherit; }
 .cf-turnstile-container { margin-top: 12px; }
 
 /* UTILITIES */
-.utility-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.utility-btn { width: 100%; margin-bottom: 12px; }
 .utility-btn, .footer-btn, .modal-secondary {
   height: 50px; border-radius: 99px; border: 1px solid var(--line);
   background: rgba(14, 44, 82, 0.85); color: var(--text); font-weight: 600; cursor: pointer;
 }
-.utility-btn.accent { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; }
-.utility-btn.active {
+.join-action .primary-btn.active {
+  opacity: 1; filter: none;
   background: linear-gradient(135deg, #2ebf70, #1b9a57);
   border: none;
   color: #f4fff8;

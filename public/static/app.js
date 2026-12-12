@@ -628,7 +628,6 @@
     const supportBtn = $("supportBtn");
     if (supportBtn) {
       supportBtn.textContent = locked ? (supportBtn.dataset.labelUnlock || "Unlock") : (supportBtn.dataset.labelActive || document.body.dataset.labelActive || "Available");
-      supportBtn.classList.toggle("accent", locked);
       supportBtn.classList.toggle("active", !locked);
       supportBtn.disabled = !locked;
       supportBtn.setAttribute("aria-disabled", locked ? "false" : "true"); }
@@ -1406,14 +1405,13 @@
       item.querySelector(".lang-item__spinner")?.classList.add("hidden");
       setText("langError", err.message || "Could not change language.");
       notify("Could not change language. Please try again.", "error"); } }
-  function bindStayRatingHover() {
-    const trigger = document.querySelector(".stay-rating-help");
+  function bindHintHover(trigger, hoverTarget = trigger) {
     const hint = trigger?.popoverTargetElement;
     if (!hint?.showPopover) return;
 
     let hoverOpened = false;
     let closeTimer;
-    trigger.addEventListener("pointerenter", (event) => {
+    hoverTarget.addEventListener("pointerenter", (event) => {
       if (event.pointerType !== "mouse") return;
       clearTimeout(closeTimer);
       if (hint.matches(":popover-open")) return;
@@ -1421,7 +1419,7 @@
       hoverOpened = true;
     });
     hint.addEventListener("pointerenter", () => clearTimeout(closeTimer));
-    for (const element of [trigger, hint]) {
+    for (const element of [hoverTarget, hint]) {
       element.addEventListener("pointerleave", () => {
         if (hoverOpened) closeTimer = setTimeout(() => hint.hidePopover(), 200);
       });
@@ -1620,7 +1618,8 @@
     animateGauge($("constructionBand"), $("constructionNeedle"), state.hero.constructionScore || 0);
     animateGauge($("demandBand"), $("demandNeedle"), state.hero.demandScore || 0); }
   function init() {
-    bindStayRatingHover();
+    bindHintHover(document.querySelector(".stay-rating-help"));
+    bindHintHover(document.querySelector(".join-help"), document.querySelector(".join-action"));
     initFrontendSentry();
     installGlobalErrorReporting();
     try {
