@@ -586,11 +586,7 @@ async def parse_location(request: Request, data: ParseLocationRequest):
     except LocationParseError as exc:
         _raise_location_parse_http_exception(exc.error_code)
     except Exception as exc:
-        logger.exception(
-            "parse_location_unexpected_parser_failure",
-            error=str(exc),
-            location_input=data.location_input[:120],
-        )
+        logger.error("parse_location_unexpected_parser_failure", error_type=type(exc).__name__)
         _raise_location_parse_http_exception()
 
 @router.post("/search", response_model=SearchResponse)
@@ -1783,8 +1779,6 @@ async def user_report_submit(
             "user_report_submitted",
             user_id=getattr(request.state, "identity_id", None),
             report_type=data.report_type,
-            lat=round(data.lat, 5),
-            lon=round(data.lon, 5),
             is_nearby_now=data.is_nearby_now,
             has_notes=bool(note_stripped),
             location_source=data.location_source,

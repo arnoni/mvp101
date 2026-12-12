@@ -11,7 +11,8 @@
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.13">
+  <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.14">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -179,18 +180,29 @@
       <p class="signal-stamps__footer">{{ t.get('signal_stamps_tagline', 'Check online. Relax offline.') }}</p>
     </section>
 
+    {% macro map_button(field) %}
+      <button type="button" class="map-trigger" data-location-field="{{ field }}"
+        aria-haspopup="dialog" aria-controls="locationPicker" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+        </svg>{{ t.map_pick }}
+      </button>
+    {% endmacro %}
     <!-- INPUT STATE -->
     <section class="card input-card">
       <h2 class="sr-only">Location Entry</h2>
-      <p class="helper">{{ t.get('input_label', 'Enter decimal lat, lon or a Google Maps URL of the apartment to check') }}</p>
+      <p class="helper">{{ t.input_label }}</p>
       <form id="coordForm" novalidate>
-        <label class="field field-full">
-          <span>{{ t.get('location_input', 'Apartment location') }}</span>
+        <div class="field field-full">
+          <div class="location-heading">
+            <label for="locationInput"><span>{{ t.get('location_input', 'Apartment location') }}</span></label>
+            {{ map_button('locationInput') }}
+          </div>
           <input id="locationInput" name="location_input" type="text" inputmode="text" autocomplete="off"
             autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="{{ t.get('placeholder', '16.0544, 108.2022 or Google Maps link') }}"
             aria-describedby="coordError parsedPreview">
-        </label>
-        <div class="parsed-preview hidden" id="parsedPreview" aria-live="polite"></div>
+        </div>
+        <div class="parsed-preview hidden ph-no-capture ph-privacy-block sentry-block" id="parsedPreview" aria-live="polite"></div>
         <div class="inline-error" id="coordError" aria-live="polite"></div>
 
         <input id="heroTurnstileToken" name="turnstile_token" type="hidden" value="">
@@ -510,10 +522,14 @@
 
             <!-- LOCATION -->
             <div class="report-card location-card">
-              <div class="report-card__label">📍 {{ t.get('location', 'Location') }}</div>
+              <div class="location-heading">
+                <label class="report-card__label" for="reportLocationInput">{{ t.get('location', 'Location') }}</label>
+                {{ map_button('reportLocationInput') }}
+              </div>
               <input
                 class="report-card__value report-location-input"
                 id="reportLocationInput"
+                aria-describedby="reportLocationError"
                 type="text"
                 placeholder="{{ t.get('location_placeholder', 'Paste coordinates or Google Maps link...') }}"
                 autocomplete="off"
@@ -1006,7 +1022,32 @@
     </dialog>
   </main>
 
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.7"></script>
+  <dialog id="locationPicker" class="location-picker ph-no-capture ph-privacy-block sentry-block"
+    aria-labelledby="pickerTitle">
+    <div class="location-heading">
+      <h2 id="pickerTitle">{{ t.map_pick }}</h2>
+      <button type="button" id="pickerClose" aria-label="{{ t.modal_close }}">×</button>
+    </div>
+    <div id="pickerChoices">
+      <button type="button" class="primary-btn" id="pickerOpenMap">{{ t.map_drop }}</button>
+      <p>{{ t.map_privacy }}</p>
+      <div class="map-shortcuts">
+        <a id="pickerAndroid" href="geo:16.0544,108.2022?z=13" hidden>{{ t.map_android }} ↗</a>
+        <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=16.0544%2C108.2022&amp;zoom=13" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
+        <a href="https://maps.apple.com/?ll=16.0544,108.2022&amp;z=13" target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
+      </div>
+      <p>{{ t.map_copy }}</p>
+      <button type="button" class="picker-alt" id="pickerManual">{{ t.map_manual }}</button>
+    </div>
+    <div id="pickerMapView" hidden>
+      <p id="pickerHint">{{ t.map_hint }}</p>
+      <div id="pickerMap" role="region" aria-label="{{ t.map_drop }}" aria-describedby="pickerHint"></div>
+      <p id="pickerError" role="alert" hidden>{{ t.map_error }}</p>
+      <button type="button" class="primary-btn" id="pickerConfirm" disabled>{{ t.map_confirm }}</button>
+      <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
+    </div>
+  </dialog>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.8"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

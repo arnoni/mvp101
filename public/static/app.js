@@ -291,8 +291,10 @@
     }, 3200); }
   function debounce(fn, delay) {
     let timer = null;
-    return (...args) => { window.clearTimeout(timer);
-      timer = window.setTimeout(() => fn(...args), delay); }; }
+    const run = (...args) => { window.clearTimeout(timer);
+      timer = window.setTimeout(() => fn(...args), delay); };
+    run.cancel = () => window.clearTimeout(timer);
+    return run; }
   function logClientException(name, err, ctx = {}) {
     try {
       const error = err instanceof Error ? err : new Error(String(err || name));
@@ -667,8 +669,6 @@
           : turnstileRequiredForSearch
             ? "turnstile_missing"
             : "busy",
-      lat: state.coords.lat || null,
-      lon: state.coords.lng || null,
       tier,
       has_turnstile_token: hasTurnstileToken,
       turnstile_required_for_search: turnstileRequiredForSearch,
@@ -702,18 +702,21 @@
       return; }
     if (state.input.kind === "invalid") { displayParseError("Please use a Google Maps link or latitude/longitude coordinates.");
       return; }
-    parseAbortController = new AbortController();
+    const controller = new AbortController();
+    parseAbortController = controller;
     setText("coordError", "");
     const preview = $("parsedPreview");
     if (preview) {
       preview.textContent = state.input.kind === "google_maps_short_url" ? (document.body.dataset.labelParsingLink || "Parsing link...") : "Parsing location...";
       preview.classList.remove("hidden"); }
-    try { const { data } = await apiPost("/api/parse-location", { location_input: raw }, { signal: parseAbortController.signal });
+    try { const { data } = await apiPost("/api/parse-location", { location_input: raw }, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       const parsed = parseLocationPayload(data, raw);
       setHeroCoords(parsed);
+      if ($("reportModalLayer")?.open) prefillReportLocation();
       if (preview) { preview.textContent = `${document.body.dataset.labelParsedAs || "Parsed as:"} ${parsed.display}`;
         preview.classList.remove("hidden"); }
-    } catch (err) { if (err?.name === "AbortError") return;
+    } catch (err) { if (controller.signal.aborted || err?.name === "AbortError") return;
       const code = err.errorCode;
       const fallback = code === "SHORT_URL_RESOLUTION_BLOCKED" ? document.body.dataset.labelErrorShortUrlBlocked : code === "LOCATION_NOT_SUPPORTED" ? document.body.dataset.labelErrorLocationNotSupported : null;
       if (err?.name !== "AbortError") {
@@ -733,7 +736,7 @@
         } catch (_) {}
       }
       displayParseError(fallback || err.message || "Could not read that location input.");
-    } finally { parseAbortController = null;
+    } finally { if (parseAbortController === controller) parseAbortController = null;
       updateButtons(); } }
   const debouncedParseHeroLocation = debounce(parseHeroLocation, 350);
 
@@ -750,7 +753,7 @@
     if ((err?.status === 429 || err?.status === 503) && !code) {
       try { window.Sentry?.captureMessage?.("search_unstructured_backend_error", {
           level: "warning",
-          extra: { http_status: err.status, coord_key: state.coords.key, attempt_id: attemptId }
+          extra: { http_status: err.status, attempt_id: attemptId }
         });
       } catch (_) {}
     }
@@ -759,7 +762,7 @@
       showHeroTurnstileChallenge();
       heroTurnstile.init();
     }
-    const props = { tier: AccessState.get().tier, coord_key: state.coords.key, attempt_id: attemptId };
+    const props = { tier: AccessState.get().tier, attempt_id: attemptId };
     if (code === "FREE_DAILY_QUOTA_EXCEEDED") { captureEvent("search_quota_exceeded", props); openJoinResearchModal("quota_exceeded_search"); }
     if (code === "IP_RATE_LIMIT_EXCEEDED") captureEvent("search_rate_limited", props);
     if (code === "SEARCH_TEMPORARILY_THROTTLED") captureEvent("search_throttled", props);
@@ -785,8 +788,7 @@
       has_posthog: Boolean(window.posthog),
       has_turnstile_sitekey: Boolean(document.body?.dataset.turnstileSitekey),
       input_type: state.input.kind,
-      parsed_lat: state.coords.lat,
-      parsed_lon: state.coords.lng,
+      has_valid_coords: state.coords.valid,
       has_turnstile_token: Boolean(token),
       route: "/api/search",
       search_state: state.hero.searchState,
@@ -826,9 +828,7 @@
       trigger: options.trigger || "unknown",
       target: "construction",
       search_state: state.hero.searchState,
-      has_valid_coords: state.coords.valid,
-      lat: Number.isFinite(state.coords.lat) ? Math.round(state.coords.lat * 1e5) / 1e5 : null,
-      lng: Number.isFinite(state.coords.lng) ? Math.round(state.coords.lng * 1e5) / 1e5 : null
+      has_valid_coords: state.coords.valid
     });
     cancelConstructionResultEffect({ clearOutcome: true });
     searchRequestInFlight = true;
@@ -912,7 +912,6 @@
       if (!searchError.handled) { logClientException("construction_search_failed", err, {
           error_code: err.errorCode || null,
           http_status: err.status || null,
-          coord_key: state.coords.key,
           tier: AccessState.get().tier
         }); }
       return null;
@@ -980,7 +979,6 @@
       if (!searchError.handled) { logClientException("demand_search_failed", err, {
           error_code: err.errorCode || null,
           http_status: err.status || null,
-          coord_key: state.coords.key,
           tier: AccessState.get().tier
         }); }
       try {
@@ -1213,6 +1211,8 @@
       state.report.locationParsed = { lat: state.coords.lat, lng: state.coords.lng };
       state.report.locationSource = "hero_prefill"; } }
   function resetReportModal() {
+    reportParseAbortController?.abort();
+    debouncedParseReportLocation.cancel();
     window.clearTimeout(state.report.autoCloseTimer);
     state.report = { type: "active", note: "", locationRaw: "", locationParsed: null, locationError: null, locationSource: "manual_input", locationSourceLocked: false, uiState: "idle", quotaBlocked: false, submitAttemptId: state.report.submitAttemptId + 1, autoCloseTimer: null };
     state.report.extraTypes = [];
@@ -1238,21 +1238,23 @@
     state.report.locationSource = "manual_input";
     if (reportParseAbortController) reportParseAbortController.abort();
     if (!raw) { state.report.locationParsed = null; setText("reportLocationError", ""); return; }
-    reportParseAbortController = new AbortController();
-    try { const { data } = await apiPost("/api/parse-location", { location_input: raw }, { signal: reportParseAbortController.signal });
+    const controller = new AbortController();
+    reportParseAbortController = controller;
+    try { const { data } = await apiPost("/api/parse-location", { location_input: raw }, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       const parsed = parseLocationPayload(data, raw);
       state.report.locationParsed = { lat: parsed.lat, lng: parsed.lng };
       state.report.locationError = null;
       setText("reportLocationError", "");
-    } catch (err) { if (err?.name === "AbortError") return;
+    } catch (err) { if (controller.signal.aborted || err?.name === "AbortError") return;
       state.report.locationParsed = null;
       state.report.locationError = err.message;
       setText("reportLocationError", err.message || "Could not read that location.");
-    } finally { reportParseAbortController = null; } }
+    } finally { if (reportParseAbortController === controller) reportParseAbortController = null; } }
   const debouncedParseReportLocation = debounce(parseReportLocation, 350);
   async function submitReport(event) { event?.preventDefault?.();
     const note = normalizeInput($("reportNote")?.value || "");
-    const parsed = state.report.locationParsed || (state.coords.valid ? { lat: state.coords.lat, lng: state.coords.lng } : null);
+    const parsed = state.report.locationParsed;
     setText("reportError", "");
     if (!parsed) { setText("reportError", document.body.dataset.labelCoordinatesNotSet || "Coordinates not set"); return; }
     if (note.length > 0 && note.length < 10) { setText("reportError", document.body.dataset.labelReportMinChars || "Report must be at least 10 characters."); return; }
@@ -1537,6 +1539,98 @@
       event.preventDefault();
       closeModal(active);
     }); }
+  // A nested native dialog keeps the report form and its verification widget alive.
+  function bindLocationPicker() {
+    const dialog = $("locationPicker");
+    if (!dialog?.showModal) return;
+    const choices = $("pickerChoices");
+    const mapView = $("pickerMapView");
+    const confirm = $("pickerConfirm");
+    const error = $("pickerError");
+    const loadError = error.textContent;
+    let field, manualField, selection, removeMap;
+    let viewId = 0;
+
+    function showChoices() {
+      viewId++;
+      removeMap?.();
+      removeMap = null;
+      selection = null;
+      confirm.disabled = true;
+      error.hidden = true;
+      mapView.hidden = true;
+      choices.hidden = false;
+    }
+    function open(input) {
+      field = input;
+      showChoices();
+      dialog.showModal();
+    }
+    function finish(manual) {
+      showChoices();
+      dialog.close();
+      if (manual) {
+        manualField = field;
+        field.focus();
+        field.select();
+      } else {
+        field.blur();
+      }
+    }
+    for (const button of document.querySelectorAll("[data-location-field]")) {
+      const input = $(button.dataset.locationField);
+      button.hidden = false;
+      button.addEventListener("click", () => open(input));
+      input.addEventListener("click", () => {
+        if (!input.value.trim() && input !== manualField) open(input);
+      });
+      input.addEventListener("blur", () => { if (manualField === input) manualField = null; });
+      input.addEventListener("input", () => { if (input.value) manualField = null; });
+    }
+
+    $("pickerAndroid").hidden = !/Android/i.test(navigator.userAgent);
+    for (const link of choices.querySelectorAll("a")) {
+      link.addEventListener("click", () => finish(true));
+    }
+    $("pickerManual").addEventListener("click", () => finish(true));
+    $("pickerClose").addEventListener("click", () => finish(true));
+    dialog.addEventListener("cancel", (event) => { event.preventDefault(); finish(true); });
+    $("pickerBack").addEventListener("click", () => {
+      showChoices();
+      $("pickerOpenMap").focus();
+    });
+    $("pickerConfirm").addEventListener("click", () => {
+      if (!selection) return;
+      field.value = `${selection.lat.toFixed(6)}, ${selection.lng.toFixed(6)}`;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      finish(false);
+    });
+    $("pickerOpenMap").addEventListener("click", async () => {
+      const id = ++viewId;
+      choices.hidden = true;
+      mapView.hidden = false;
+      function showTileError(failed) {
+        if (id !== viewId) return;
+        error.textContent = loadError;
+        error.hidden = !failed;
+        confirm.disabled = failed || !selection;
+      }
+      try {
+        const { showLocationMap } = await import("/static/location-map.js");
+        if (id !== viewId || !dialog.open) return;
+        const current = field.id === "reportLocationInput" ? state.report.locationParsed
+          : state.coords.valid ? state.coords : null;
+        removeMap = showLocationMap($("pickerMap"), current, (point) => {
+          selection = point;
+          confirm.disabled = !point;
+          error.hidden = Boolean(point);
+          if (!point) error.textContent = document.body.dataset.labelErrorLocationNotSupported;
+        }, showTileError);
+      } catch {
+        showTileError(true);
+      }
+    });
+  }
   function bindEvents() {
     const brandTrigger = $("brandTrigger");
     if (brandTrigger) {
@@ -1550,8 +1644,15 @@
       });
       brandTrigger.addEventListener("click", playDrill);
     }
-    $("locationInput")?.addEventListener("input", () => { resetHeroResultUi(); debouncedParseHeroLocation(); });
-    $("locationInput")?.addEventListener("paste", () => { resetHeroResultUi(); });
+    bindLocationPicker();
+    $("locationInput")?.addEventListener("input", () => {
+      parseAbortController?.abort();
+      resetHeroResultUi();
+      clearHeroCoords();
+      setHidden("parsedPreview", true);
+      setText("coordError", "");
+      debouncedParseHeroLocation();
+    });
     $("coordForm")?.addEventListener("submit", (event) => { event.preventDefault(); fetchConstruction({ trigger: "form_submit" }); });
     $("mainActionBtn")?.addEventListener("click", (event) => { event.preventDefault(); fetchConstruction({ trigger: "main_button_click" }); });
     $("constructionGoBtn")?.addEventListener("click", (event) => { event.preventDefault(); fetchConstruction({ trigger: "construction_button_click" }); });
@@ -1586,7 +1687,14 @@
       $("planGrid")?.querySelectorAll("[data-plan]").forEach((el) => { const active = el === card;
         el.classList.toggle("active", active);
         el.setAttribute("aria-checked", active ? "true" : "false"); }); });
-    $("reportLocationInput")?.addEventListener("input", debouncedParseReportLocation);
+    $("reportLocationInput")?.addEventListener("input", () => {
+      reportParseAbortController?.abort();
+      state.report.locationParsed = null;
+      state.report.locationSourceLocked = true;
+      setText("reportLocationError", "");
+      setText("reportError", "");
+      debouncedParseReportLocation();
+    });
     $("reportTypeGrid")?.addEventListener("click", (event) => { const pill = event.target.closest?.("[data-report-type]");
       if (!pill) return;
       state.report.type = REPORT_TYPE_VALUES[pill.dataset.reportType] || REPORT_TYPE_VALUES[normalizeInput(pill.textContent || "")] || "active";
