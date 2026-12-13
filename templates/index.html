@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
   <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.17">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.18">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -1053,7 +1053,8 @@
       </details>
     </div>
     <div id="pickerMapView" hidden>
-      <p id="pickerHint">{{ t.map_hint }}</p>
+      <p id="pickerHint" role="status" data-zoom="{{ t.map_hint }}"
+        data-place="{{ t.map_hint_place }}" data-check="{{ t.map_hint_check }}">{{ t.map_hint }}</p>
       <div id="pickerMap" role="region" aria-label="{{ t.map_drop }}" aria-describedby="pickerHint"
         data-zoom-in="{{ t.map_zoom_in }}" data-zoom-out="{{ t.map_zoom_out }}"
         data-contributors="{{ t.map_contributors }}"></div>
@@ -1062,7 +1063,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.11"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.12"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

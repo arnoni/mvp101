@@ -380,6 +380,8 @@ body:has(.location-picker[open]) { overflow: hidden; }
 .map-shortcuts a { flex: 1 1 120px; color: var(--text); background: #ffffff0c; text-decoration: none; }
 #pickerAndroid { flex-basis: 100%; }
 .picker-alt { width: 100%; margin-top: 6px; }
+#pickerHint { line-height: 1.4; min-height: 2.8em; }
+#pickerHint.is-checking { color: #fbbf24; }
 #pickerMap { height: clamp(200px, 48dvh, 410px); border-radius: 14px; background: #dbe5e8; }
 #pickerMap .picker-pin::before {
   content: ""; display: block; width: 100%; height: 100%;
