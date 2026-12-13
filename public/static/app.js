@@ -1633,7 +1633,7 @@
         confirm.disabled = failed || !selection;
       }
       try {
-        const { showLocationMap } = await import("/static/location-map.js?v=2");
+        const { showLocationMap } = await import("/static/location-map.js?v=3");
         if (id !== viewId || !dialog.open) return;
         const current = field.id === "reportLocationInput" ? state.report.locationParsed
           : state.coords.valid ? state.coords : null;
