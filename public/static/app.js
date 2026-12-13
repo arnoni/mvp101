@@ -1305,6 +1305,27 @@
       setText("reportLocationError", state.report.locationError);
     } finally { if (reportParseAbortController === controller) reportParseAbortController = null; } }
   const debouncedParseReportLocation = debounce(parseReportLocation, 350);
+  function reportSubmissionMessage(err, code) {
+    if (err.status === 429) {
+      return code === "daily_report_quota_exceeded"
+        ? "You've reached today's report limit. Please try again tomorrow."
+        : "Please wait a moment before sending another report.";
+    }
+    if (code === "turnstile_failed" || code === "turnstile_required") {
+      return "Please complete the security check again, then send your report.";
+    }
+    if (err.data?.status === "invalid_location" || code === "invalid_location") {
+      return "Please check the location on your report and try again.";
+    }
+    if (code === "report_description_too_short") {
+      return "Please enter at least 10 characters or leave the notes blank.";
+    }
+    if (err.status === 422) return "Please check your report details and try again.";
+    if (!err.status && err.cause) {
+      return "We couldn't confirm your report was sent. Please check your connection and try again.";
+    }
+    return "We couldn't confirm your report was sent. Please try again in a moment.";
+  }
   async function submitReport(event) { event?.preventDefault?.();
     const note = normalizeInput($("reportNote")?.value || "");
     const parsed = state.report.locationParsed;
@@ -1380,7 +1401,7 @@
     } catch (err) { const code = err.errorCode;
       const normalizedCode = String(code || "").toLowerCase();
       if (normalizedCode === "turnstile_failed" || normalizedCode === "turnstile_required" || err.status === 403) { reportTurnstile.destroy(); await reportTurnstile.init(); }
-      setText("reportError", err.message || "Could not submit report right now.");
+      setText("reportError", reportSubmissionMessage(err, normalizedCode));
       const isExpected429 = err.status === 429 &&
         (code === "daily_report_quota_exceeded" || code === "user_report_rate_limited");
       console.error(JSON.stringify({
