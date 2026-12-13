@@ -1801,11 +1801,18 @@ async def user_report_submit(
         _flush_posthog()
             
         status = "duplicate_report" if result.get("duplicate", False) else "report_created"
-        message = (
-            "This location was recently reported. Thanks for the heads up anyway."
-            if result.get("duplicate", False)
-            else "Report submitted. Thanks for helping others avoid noisy surprises."
-        )
+        if (request.cookies.get("dd_lang") or "en") == "en":
+            message = (
+                "We recently received a similar report. Thanks for checking in."
+                if result.get("duplicate", False)
+                else "Report received. Thanks for sharing what you noticed."
+            )
+        else:
+            message = (
+                "This location was recently reported. Thanks for the heads up anyway."
+                if result.get("duplicate", False)
+                else "Report submitted. Thanks for helping others avoid noisy surprises."
+            )
         return UserReportResponse(
             ok=result["ok"],
             status=status,

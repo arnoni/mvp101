@@ -1004,6 +1004,15 @@ button { font-family: inherit; }
   box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
 
+.construction-disclaimer {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* TURNSTILE */
 .turnstile-slot { margin-top: 14px; padding: 14px; border-radius: 18px; background: rgba(11,38,71,0.8); border: 1px solid var(--line); }
 .turnstile-label { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
