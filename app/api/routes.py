@@ -4,7 +4,7 @@ import sentry_sdk
 import structlog
 from typing import Optional
 from urllib.parse import quote, unquote
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 from pydantic import ValidationError
 import uuid
 from sqlalchemy import insert, text
@@ -88,6 +88,7 @@ INSERT INTO ugc_reports (
   reporter_anon_id,
   reporter_user_id,
   reporter_tier,
+  device_within_100m,
   title,
   description,
   category,
@@ -103,6 +104,7 @@ VALUES (
   :reporter_anon_id,
   :reporter_user_id,
   :reporter_tier,
+  :device_within_100m,
   :title,
   :description,
   :category,
@@ -406,6 +408,7 @@ class UGCReportRequest(BaseModel):
     lon: float
     report_type: ReportType
     evidence_urls: Optional[list[str]] = None
+    _device_within_100m: bool | None = PrivateAttr(default=None)
     turnstile_token: Optional[str] = None
 
     @property
@@ -434,7 +437,7 @@ def _map_user_report_to_ugc(data: UserReportRequest) -> UGCReportRequest:
     fallback_title = title_map[data.report_kind.value]
     note = data.note if data.note is not None else ""
     description = note if note.strip() else fallback_title
-    return UGCReportRequest(
+    report = UGCReportRequest(
         title=fallback_title,
         description=description,
         lat=data.lat,
@@ -443,6 +446,9 @@ def _map_user_report_to_ugc(data: UserReportRequest) -> UGCReportRequest:
         evidence_urls=None,
         turnstile_token=data.cf_turnstile_token,
     )
+    if data.is_nearby_now:
+        report._device_within_100m = data.device_within_100m
+    return report
 
 class ParseLocationRequest(BaseModel):
     location_input: str = Field(..., min_length=1, max_length=2048)
@@ -2050,6 +2056,7 @@ async def ugc_report_submit(
                         "reporter_anon_id": anon_id,
                         "reporter_user_id": user_id,
                         "reporter_tier": tier_to_client(tier),
+                        "device_within_100m": data._device_within_100m,
                         "title": data.title,
                         "description": data.description,
                         "category": category,

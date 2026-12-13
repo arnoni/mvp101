@@ -42,6 +42,7 @@ class UserReportRequest(BaseModel):
     lon: float
     report_type: ReportType
     is_nearby_now: bool = False
+    device_within_100m: bool | None = Field(default=None, strict=True)
     note: Optional[str] = Field(default="", max_length=180)
     cf_turnstile_token: Optional[str] = None
     location_source: Literal["hero_prefill", "manual_input"] | None = None

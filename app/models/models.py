@@ -172,6 +172,7 @@ class UGCReport(Base):
     reporter_anon_id: Mapped[str] = mapped_column(Text, nullable=False)
     reporter_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
     reporter_tier: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'free'"))
+    device_within_100m: Mapped[bool | None] = mapped_column()
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str | None] = mapped_column(Text)

@@ -1209,6 +1209,51 @@
         state.unlock.resendSubmitting = false;
         syncResendButtonState(); } } }
   // ── 9. Modal: Report
+  let reportFix = null;
+  let cancelReportWatch = null;
+  let pendingReportFix = null;
+
+  function clearReportFix() {
+    cancelReportWatch?.();
+    reportFix = null;
+  }
+
+  function requestReportFix(event) {
+    clearReportFix();
+    if (!event.target.checked) return;
+    // A watch can be cancelled on dismissal. Stop after the first fix.
+    pendingReportFix = new Promise((resolve) => {
+      let watchId;
+      function cancel() { finish(null); }
+      function finish(position) {
+        if (cancelReportWatch !== cancel) return;
+        cancelReportWatch = null;
+        window.clearTimeout(timer);
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        reportFix = position?.coords ?? null;
+        resolve();
+      }
+      cancelReportWatch = cancel;
+      const timer = window.setTimeout(cancel, 8000);
+      try {
+        watchId = navigator.geolocation.watchPosition(finish, cancel, {
+          enableHighAccuracy: true, maximumAge: 0, timeout: 8000
+        });
+      } catch (_) { cancel(); }
+    });
+  }
+
+  function reportProximity({ lat, lng }) {
+    if (!reportFix || !$("reportNearbyNow")?.checked) return null;
+    const { latitude, longitude } = reportFix;
+    if (![latitude, longitude, lat, lng].every(Number.isFinite)) return null;
+    const rad = Math.PI / 180;
+    const a = Math.sin((latitude - lat) * rad / 2) ** 2 +
+      Math.cos(lat * rad) * Math.cos(latitude * rad) *
+      Math.sin((longitude - lng) * rad / 2) ** 2;
+    return 2 * 6371000 * Math.asin(Math.sqrt(a)) <= 100;
+  }
+
   function prefillReportLocation() {
     const input = $("reportLocationInput");
     if (!input || state.report.locationSourceLocked) return;
@@ -1218,6 +1263,7 @@
       state.report.locationParsed = { lat: state.coords.lat, lng: state.coords.lng };
       state.report.locationSource = "hero_prefill"; } }
   function resetReportModal() {
+    clearReportFix();
     reportParseAbortController?.abort();
     debouncedParseReportLocation.cancel();
     window.clearTimeout(state.report.autoCloseTimer);
@@ -1273,15 +1319,24 @@
     // backend/database schema accepts this field. Not sent to
     // /api/user-reports yet — both UGCReportRequest and UserReportRequest
     // use extra="forbid" and will reject unknown fields.
-    try { const { data } = await apiPost("/api/user-reports", {
+    try {
+      if (cancelReportWatch) await pendingReportFix;
+      if (attemptId !== state.report.submitAttemptId || !$("reportModalLayer")?.open) return;
+      if (parsed !== state.report.locationParsed) {
+        setText("reportError", "Location changed. Please submit again.");
+        return;
+      }
+      const { data } = await apiPost("/api/user-reports", {
         lat: parsed.lat,
         lon: parsed.lng,
         report_type: state.report.type,
         note,
         is_nearby_now: Boolean($("reportNearbyNow")?.checked),
+        device_within_100m: reportProximity(parsed),
         location_source: state.report.locationSource,
         cf_turnstile_token: token });
       if (attemptId !== state.report.submitAttemptId) return;
+      clearReportFix();
       setHidden("reportFormState", true);
       setHidden("reportSuccessState", false);
       const successMsg = $("reportSuccessState")?.querySelector(".success-msg");
@@ -1704,6 +1759,11 @@
       $("planGrid")?.querySelectorAll("[data-plan]").forEach((el) => { const active = el === card;
         el.classList.toggle("active", active);
         el.setAttribute("aria-checked", active ? "true" : "false"); }); });
+    $("reportNearbyNow")?.addEventListener("change", requestReportFix);
+    $("reportModalLayer")?.addEventListener("close", (event) => {
+      if (!event.target.open) clearReportFix();
+    });
+    window.addEventListener("pagehide", clearReportFix);
     $("reportLocationInput")?.addEventListener("input", () => {
       reportParseAbortController?.abort();
       state.report.locationParsed = null;
