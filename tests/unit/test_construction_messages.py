@@ -14,61 +14,66 @@ def message(score, completion_date=None):
 
 
 # Score-band boundary tests
-def test_score_under_10_returns_quiet_message():
-    assert message(9) == "You found yourself a quiet place. Congratulations."
+def test_score_under_10_acknowledges_possible_noise():
+    assert message(0) == message(9)
+    assert message(9) == "Our data shows little sign of nearby construction. Noise is still possible."
 
 
-def test_score_10_returns_very_livable_message():
-    assert message(10) == "A very livable place. Congratulations."
+def test_score_10_returns_low_risk_message():
+    assert message(10) == "Our data suggests a low risk of construction noise here."
 
 
-def test_score_24_returns_very_livable_message():
-    assert message(24) == "A very livable place. Congratulations."
+def test_score_24_returns_low_risk_message():
+    assert message(24) == "Our data suggests a low risk of construction noise here."
 
 
 def test_score_25_returns_moderate_message():
-    assert message(25) == "There is some noise around, but good soundproof windows should keep it livable."
+    assert message(25) == "Our data suggests a moderate risk of construction noise here."
 
 
 def test_score_49_returns_moderate_message():
-    assert message(49) == "There is some noise around, but good soundproof windows should keep it livable."
+    assert message(49) == "Our data suggests a moderate risk of construction noise here."
 
 
 def test_score_50_returns_high_message():
-    assert message(50) == "Construction activity is clearly nearby. Visit during working hours before deciding."
+    assert message(50) == "Construction noise may be a concern here. Consider visiting during work hours."
 
 
 def test_score_74_returns_high_message():
-    assert message(74) == "Construction activity is clearly nearby. Visit during working hours before deciding."
+    assert message(74) == "Construction noise may be a concern here. Consider visiting during work hours."
 
 
 def test_score_75_returns_severe_message():
-    assert message(75) == "Heavy construction risk nearby. Do not rely on photos — inspect the place in person."
+    assert message(75) == "Our data suggests a high risk of construction noise. If you can, visit during work hours."
 
 
 def test_score_100_returns_severe_message():
-    assert message(100) == "Heavy construction risk nearby. Do not rely on photos — inspect the place in person."
+    assert message(100) == "Our data suggests a high risk of construction noise. If you can, visit during work hours."
 
 
 def test_missing_score_returns_fallback():
-    assert message(None) == "Construction analysis complete."
+    assert message(None) == "We couldn’t estimate construction noise risk here."
 
 
 def test_invalid_score_returns_fallback():
-    assert message(101) == "Construction analysis complete."
+    assert message(101) == "We couldn’t estimate construction noise risk here."
 
 
 # POI-aware tests
 def test_poi_1_day_uses_tomorrow_message():
-    assert "tomorrow" in message(60, TODAY + timedelta(days=1))
+    assert message(60, TODAY + timedelta(days=1)) == (
+        "A nearby project may finish tomorrow. The date could change."
+    )
 
 
 def test_poi_2_days_uses_days_message():
-    assert "finish in 2 days" in message(60, TODAY + timedelta(days=2))
+    assert message(60, TODAY + timedelta(days=2)) == (
+        "A nearby project may finish in about 2 days. The date could change."
+    )
 
 
 def test_poi_19_days_uses_days_message():
-    assert "finish in 19 days" in message(60, TODAY + timedelta(days=19))
+    assert "finish in about 19 days" in message(60, TODAY + timedelta(days=19))
 
 
 def test_poi_20_days_does_not_override_score_message():
@@ -94,7 +99,7 @@ def test_poi_overrides_quiet_score():
         nearest_relevant_poi_completion_date=TODAY + timedelta(days=8),
         now=TODAY,
     )
-    assert "finish in 8 days" in msg
+    assert "finish in about 8 days" in msg
 
 
 # Singular/plural wording
@@ -152,4 +157,4 @@ def test_unknown_locale_falls_back_to_english_with_interpolation():
         now=TODAY,
         locale="unknown",
     )
-    assert "finish in 6 days" in msg
+    assert "finish in about 6 days" in msg

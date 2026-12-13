@@ -29,6 +29,7 @@
   function subscribeAccessState(fn) { accessListeners.add(fn); return () => accessListeners.delete(fn); }
   const AccessState = { get: () => ({ ...accessStateValue }), set: setAccessState, readDomAccess, subscribe: subscribeAccessState };
   // ── 2. Module-scope state, constants, utilities
+  const englishUI = (document.body?.dataset.currentLang || document.documentElement.lang || "en") === "en";
   const REPORT_TYPE_VALUES = {
     active: "active",
     maybe: "maybe",
@@ -36,9 +37,9 @@
     active_construction: "active",
     maybe_construction: "maybe",
     construction_ended: "ended",
-    "Active Construction": "active",
-    "Maybe Construction": "maybe",
-    "Construction Ended": "ended",
+    "I noticed construction": "active",
+    "I think it might be construction": "maybe",
+    "Work seems to have ended": "ended",
   };
   const state = { coords: { lat: null, lng: null, valid: false, key: null },
     input: { kind: "empty", original: "", preview: "", error: "", touched: false },
@@ -748,7 +749,7 @@
 
   function productSearchErrorMessage(code) {
     if (code === "FREE_DAILY_QUOTA_EXCEEDED") return "You've used today's free checks. Try again tomorrow or join research access.";
-    if (code === "IP_RATE_LIMIT_EXCEEDED") return "Too many requests from your location. Please wait and try again.";
+    if (code === "IP_RATE_LIMIT_EXCEEDED") return englishUI ? "Too many requests. Please wait a moment and try again." : "Too many requests from your location. Please wait and try again.";
     if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_INVALID") return "Verification failed. Please try again.";
     if (code === "SEARCH_IN_FLIGHT") return "A search for this location is already running. Please wait.";
     if (code === "SEARCH_TEMPORARILY_THROTTLED") return "Service temporarily busy. Please try again in a moment.";
@@ -879,7 +880,7 @@
         logSearchEvent("search_ui_render_blocked_no_backend_response", { attempt_id: attemptId, block_reason: "missing_construction_result" });
         state.hero.constructionStatus = "error";
         setSearchState("response_missing_result");
-        setText("constructionMessage", "Search completed, but no construction result was returned. Please try again.");
+        setText("constructionMessage", englishUI ? "We couldn’t get a noise risk estimate. Please try again." : "Search completed, but no construction result was returned. Please try again.");
         return null;
       }
       if (!resultIsCurrent(result)) {
@@ -1088,7 +1089,7 @@
     if (hint) {
       const hasToken = Boolean(unlockTurnstile.getToken());
       hint.textContent = hasToken
-        ? "Security check complete. You can resend now."
+        ? (englishUI ? "Security check complete." : "Security check complete. You can resend now.")
         : "Complete a fresh security check to enable resend.";
     } }
   function startResendCooldown() {
@@ -1186,7 +1187,7 @@
       state.unlock.email = email;
       startResendCooldown();
       showSupportStep(3);
-      setText("resendMessage", `We've sent a fresh access link to ${email}.`);
+      setText("resendMessage", englishUI ? `Check ${email} for a new access link.` : `We've sent a fresh access link to ${email}.`);
       logFlowEvent("join_research_access_resend_succeeded", { action: "resend_magic_link", status: "succeeded", ui_surface: state.unlock.uiSurface, step: "purchaseStep3" });
     } catch (err) { if (!isCurrentOperation("resend", opId)) return;
       unlockTurnstile.reset();
@@ -1361,6 +1362,7 @@
   function getShareUrl() {
     return $("shareUrlBox")?.textContent?.trim() || window.location.href.split("?")[0]; }
   function defaultShareText() {
+    if (englishUI) return $("shareText")?.defaultValue || "";
     const senderName = document.body.dataset.userDisplayName || "Someone";
     return `${senderName} checked a property with DillDrill — and thinks you should too before you commit. See construction activity near any address in seconds:`; }
   function updateShareCounter() {
@@ -1377,11 +1379,18 @@
       return false; } }
   async function copyAll() { const text = normalizeInput($("shareText")?.value || defaultShareText());
     return copyToClipboard(`${text} ${getShareUrl()}`.trim()); }
-  async function shareNative() { const payload = { title: "🏗️ Check what's being built near this address", text: defaultShareText(), url: getShareUrl() };
+  async function shareNative() {
+    const payload = {
+      title: englishUI ? "🏗️ Check construction noise risk" : "🏗️ Check what's being built near this address",
+      text: defaultShareText(),
+      url: getShareUrl()
+    };
     try { if (navigator.share) await navigator.share(payload);
       else await copyAll();
       closeModal("shareModalLayer");
-      notify("Shared.", "success");
+      if (navigator.share || !englishUI) {
+        notify(englishUI ? "Share options opened." : "Shared.", "success");
+      }
       captureEvent("native_share_completed", { method: navigator.share ? "native" : "clipboard" });
     } catch (err) { if (err?.name === "AbortError") return;
       setText("shareError", document.body.dataset.labelShareOpenFailed || "Could not open sharing options.");
@@ -1454,14 +1463,14 @@
     const banner = document.createElement("div");
     banner.id = "magicSuccessBanner";
     banner.className = "success-banner";
-    banner.textContent = "✅ Research Access active. Your report is ready.";
+    banner.textContent = englishUI ? "✅ Research access is active." : "✅ Research Access active. Your report is ready.";
     form?.parentNode?.insertBefore(banner, form); }
   function stripQueryParams() {
     try { window.history.replaceState({}, "", window.location.pathname); } catch (_) {} }
   function handleMagicErrorLanding(params) {
     const error = params.get("error");
     if (!error) return false;
-    if (error === "invalid_link") { setText("coordError", "This access link has expired or has already been used. Request a new one from the Join Research modal.");
+    if (error === "invalid_link") { setText("coordError", englishUI ? "This access link didn’t work. Request a new one under Join Research." : "This access link has expired or has already been used. Request a new one from the Join Research modal.");
     } else if (error === "system_error") { setText("coordError", "Something went wrong activating your access. Please try the link again or request a new one.");
       const errorCode = params.get("code");
       console.error(JSON.stringify({

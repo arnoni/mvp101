@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071935">
-  <title>DillDrill – Construction & Demand Activity</title>
+  <title>{% if current_lang|default('en') == 'en' %}DillDrill – Construction Noise Risk Estimate{% else %}DillDrill – Construction & Demand Activity{% endif %}</title>
   <meta property="og:title" content="DillDrill">
   <meta property="og:description" content="Check construction now, sleep better later.">
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
   <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.16">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.17">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -110,7 +110,7 @@
   data-label-join-research-cta="{{ t.get('join_research_cta', 'Join Research ➔') }}"
   data-label-resend-enter-email="{{ t.get('resend_enter_email', 'Enter your email above, then click Resend.') }}"
   data-label-resend-fresh-security="{{ t.get('resend_fresh_security', 'Please complete a fresh security check before resend.') }}"
-  data-label-error-short-url-blocked="{{ t.get('error_short_url_blocked', 'We could not open this short Google Maps link due to access restrictions. Please open it in Google Maps, copy the full URL, and try again.') }}"
+  data-label-error-short-url-blocked="{{ t.get('error_short_url_blocked', 'We couldn’t open this short link. Please paste the full Google Maps link or enter coordinates.') }}"
   data-label-error-location-not-supported="{{ t.get('error_location_not_supported', 'This location is outside supported regions. Please use a location inside supported coverage areas.') }}"
   data-turnstile-sitekey="{{ turnstile_site_key }}"
   data-turnstile-required="{{ 'true' if initial_turnstile_required else 'false' }}"
@@ -214,7 +214,7 @@
           <div id="turnstileContainer" data-render-callback="onTurnstileRendered"></div>
         </div>
 
-        <div class="turnstile-slot turnstile-verified" data-turnstile-verified hidden>{{ t.get('verification.verified', '✅ Verified') }}</div>
+        <div class="turnstile-slot turnstile-verified" data-turnstile-verified hidden>{{ t.get('verification.verified', '✅ Security check complete') }}</div>
 
         <button class="primary-btn" id="mainActionBtn" type="button" disabled>{{ t.get('search.cta', 'Check Noise Risk') }}</button>
       </form>
@@ -222,7 +222,7 @@
 
     <!-- CONSTRUCTION GAUGE -->
     <section class="card gauge-card">
-      <h2 class="section-title">{{ t.get('construction_activity', 'Construction Activity') }}</h2>
+      <h2 class="section-title">{{ t.get('construction_activity', 'Estimated Construction Noise Risk') }}</h2>
       <div class="gauge-wrap construction-gauge" id="constructionGauge" data-outcome="neutral" data-effect="idle">
         <svg viewBox="0 0 320 220" class="gauge-svg" aria-hidden="true">
           <defs>
@@ -308,6 +308,9 @@
       </div>
       <div class="message-board" id="constructionMessage" aria-live="polite">{{ t.get('results_empty_subtitle', 'Enter
         coordinates to begin') }}</div>
+      {% if t.get('construction_disclaimer') %}
+      <p class="construction-disclaimer">{{ t.construction_disclaimer }}</p>
+      {% endif %}
     </section>
 
     <div class="hinted-action share-action">
@@ -482,7 +485,7 @@
             <div class="info-title">💡 {{ t.get('workflow_title', 'Research Workflow') }}</div>
             <ul>
               <li>{{ t.get('work_coords', 'Use valid coordinates') }}</li>
-              <li>{{ t.get('work_construction', 'Run construction models') }}</li>
+              <li>{{ t.get('work_construction', 'Check construction noise risk') }}</li>
               <li><strong>{{ t.get('work_unlock', 'Unlock to view demand') }}</strong></li>
             </ul>
           </div>
@@ -547,15 +550,15 @@
               <div class="report-type-grid" id="reportTypeGrid" role="radiogroup">
                 <button type="button" class="report-pill active" data-report-type="active_construction" role="radio"
                   aria-checked="true">
-                  {{ t.get('active_construction', 'Active Construction') }}
+                  {{ t.get('active_construction', 'I noticed construction') }}
                 </button>
                 <button type="button" class="report-pill" data-report-type="maybe_construction" role="radio"
                   aria-checked="false">
-                  {{ t.get('maybe_construction', 'Maybe Construction') }}
+                  {{ t.get('maybe_construction', 'I think it might be construction') }}
                 </button>
                 <button type="button" class="report-pill" data-report-type="construction_ended" role="radio"
                   aria-checked="false">
-                  {{ t.get('construction_ended', 'Construction Ended') }}
+                  {{ t.get('construction_ended', 'Work seems to have ended') }}
                 </button>
               </div>
             </div>
@@ -616,8 +619,7 @@
               <div class="success-icon">✓</div>
             </div>
             <h3 class="success-title">{{ t.get('report_received', 'Report Received!') }}</h3>
-            <p class="success-msg">{{ t.get('report_success_msg', 'Thank you for helping keep the community map
-              accurate.') }}</p>
+            <p class="success-msg">{{ t.get('report_success_msg', 'Thanks for sharing what you noticed.') }}</p>
           </div>
 
         </div>
@@ -630,8 +632,7 @@
         <div class="share-sheet__head">
           <div>
             <h2 class="share-sheet__title" id="shareModalTitle">{{ t.get('share_dilldrill', 'Share DillDrill') }}</h2>
-            <p class="share-sheet__subtitle">{{ t.get('share_subtitle', 'Help someone avoid a noisy surprise before they
-              sign.') }}</p>
+            <p class="share-sheet__subtitle">{{ t.get('share_subtitle', 'Help a friend check construction noise risk before signing.') }}</p>
           </div>
           <button class="share-sheet__close" type="button" data-close="shareModalLayer"
             aria-label="{{ t.get('close', 'Close') }}">
@@ -648,10 +649,9 @@
             <label class="share-card" for="shareText">
               <span class="share-card__label">{{ t.get('share_message', 'Share Message') }}</span>
               <textarea class="share-textarea" id="shareText" rows="3"
-                maxlength="220">{{ t.get('share_default_text', "Before you sign — see what's being built nearby. I used DillDrill to check construction activity near the address, and it's worth 30 seconds of your time:") }}</textarea>
+                maxlength="220">{{ t.get('share_default_text', "Before you book, try DillDrill for an estimate of construction noise risk near the place you’re considering.") }}</textarea>
               <div class="share-meta">
-                <span class="share-card__hint">{{ t.get('share_message_hint', 'Edit the message before sharing if you
-                  want.') }}</span>
+                <span class="share-card__hint">{{ t.get('share_message_hint', 'Edits apply to Copy Text + Link.') }}</span>
                 <span id="shareCharCount">0 / 220</span>
               </div>
             </label>
@@ -777,7 +777,7 @@
 
             <!-- Trust Signals -->
             <div class="trust-signals">
-              🔒 Protected by secure research authorization gateway
+              {% if current_lang|default('en') == 'en' %}We’ll email you an access link.{% else %}🔒 Protected by secure research authorization gateway{% endif %}
             </div>
 
             <div class="secondary-actions">
@@ -913,7 +913,7 @@
               </div>
 
               <p class="about-panel__text">
-                {{ t.get('important_notes_desc', 'DillDrill is an independent international research project and informational tool. Results may be partial, delayed, inferred, or unavailable depending on data coverage and research-access state. Always verify independently.') }}
+                {{ t.get('important_notes_desc', 'Our estimates use construction records, which may be incomplete or out of date. We don’t measure sound. If quiet matters to you, ask about nearby work or visit during work hours.') }}
               </p>
             </section>
 
@@ -1062,7 +1062,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.10"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.11"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 
