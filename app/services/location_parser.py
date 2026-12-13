@@ -157,6 +157,7 @@ def parse_decimal_pair(raw: str) -> ParsedLocationInput:
         method = "decimal_pair_reversed"
 
     validate_lat_lng(lat, lng)
+    lat, lng = round(lat, 6), round(lng, 6)
     return ParsedLocationInput(
         input_kind="decimal_pair",
         original_input=raw,

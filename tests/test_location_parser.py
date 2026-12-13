@@ -64,6 +64,17 @@ def test_parse_decimal_pair_comma():
     assert parsed.longitude == pytest.approx(108.2022)
 
 
+def test_google_maps_decimal_precision():
+    parsed = parse_decimal_pair("10.78569194755323, 106.6886583711411")
+    assert (parsed.latitude, parsed.longitude) == (10.785692, 106.688658)
+    assert parsed.normalized_input == "10.785692, 106.688658"
+
+
+def test_variable_decimal_precision():
+    parsed = parse_location_input("16.0544, 108.2022999" + "1" * 100)
+    assert (parsed.latitude, parsed.longitude) == (16.0544, 108.2023)
+
+
 def test_parse_decimal_pair_space():
     parsed = parse_decimal_pair("16.0544 108.2022")
     assert parsed.normalized_input == "16.054400, 108.202200"
