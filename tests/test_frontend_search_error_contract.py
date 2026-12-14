@@ -6,7 +6,7 @@ APP_JS = Path("public/static/app.js").read_text(encoding="utf-8")
 def test_frontend_search_errors_use_product_copy_and_observability_events():
     assert "Request failed with HTTP" not in APP_JS
     assert "productSearchErrorMessage" in APP_JS
-    assert "You've used today's free checks. Try again tomorrow or join research access." in APP_JS
+    assert "You've reached today's check limit. Try again tomorrow." in APP_JS
     assert "Too many requests. Please wait a moment and try again." in APP_JS
     assert "Verification failed. Please try again." in APP_JS
     assert "Service temporarily busy. Please try again in a moment." in APP_JS
