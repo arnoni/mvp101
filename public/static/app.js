@@ -394,10 +394,8 @@
     } catch (err) { logClientException("sentry_init_failed", err); } }
   function getTierDisplayLabel(tier) {
     const normalized = String(tier || "free").toLowerCase();
-    if (normalized === "simulated_paid") return "Joined";
-    if (normalized === "pass_1_day") return "1 Day Pass";
-    if (normalized === "pass_3_day") return "3 Day Pass";
-    if (normalized === "free") return "Free";
+    if (["simulated_paid", "1_day", "3_day", "paid", "pass_1_day", "pass_3_day"].includes(normalized)) return "Premium";
+    if (normalized === "free") return "Basic";
     return normalized.charAt(0).toUpperCase() + normalized.slice(1).replaceAll("_", " "); }
   function setButtonLoading(btn, isLoading) {
     if (!btn) return;
@@ -644,8 +642,6 @@
       demandStatus.textContent = access.demandAllowed ? (demandStatus.dataset.labelUnlocked || document.body.dataset.labelDemandUnlocked || "Available ✓") : (demandStatus.dataset.labelLocked || document.body.dataset.labelDemandLocked || "Locked 🔒");
       demandStatus.classList.toggle("available", access.demandAllowed);
       demandStatus.classList.toggle("locked", !access.demandAllowed); }
-    const limitItem = $("userDailyLimitItem");
-    if (limitItem) limitItem.textContent = `${limitItem.dataset.labelDailyUsage || "Daily usage"}: ${access.dailyLimit ?? 3}`;
     updateButtons(); }
   function updateButtons() {
     const hasCoords = state.coords.valid;
@@ -748,7 +744,7 @@
   const debouncedParseHeroLocation = debounce(parseHeroLocation, 350);
 
   function productSearchErrorMessage(code) {
-    if (code === "FREE_DAILY_QUOTA_EXCEEDED") return "You've used today's free checks. Try again tomorrow or join research access.";
+    if (code === "FREE_DAILY_QUOTA_EXCEEDED") return "You've reached today's check limit. Try again tomorrow.";
     if (code === "IP_RATE_LIMIT_EXCEEDED") return englishUI ? "Too many requests. Please wait a moment and try again." : "Too many requests from your location. Please wait and try again.";
     if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_INVALID") return "Verification failed. Please try again.";
     if (code === "SEARCH_IN_FLIGHT") return "A search for this location is already running. Please wait.";
@@ -1037,7 +1033,7 @@
       hooks[id]?.onClose?.(options);
       if (!options.silent) el.dispatchEvent(new CustomEvent("modal:close", { detail: options }));
     } catch (err) { logClientException("modal_close_failed", err, { id }); } }
-  // ── 8. Modal: Support / Join Research
+  // ── 8. Premium access
   function openJoinResearchModal(surface = "hero_unlock_button") {
     state.unlock.uiSurface = surface;
     try { resetSupportModal({ keepSurface: true }); } catch (err) { safeLogJoinResearchException("join_research_modal_reset_failed", err, { surface }); }
@@ -1066,7 +1062,7 @@
     setText("purchaseRedirectError", "");
     setText("resendMessage", "");
     const proceedText = $("proceedToPaymentBtn")?.querySelector(".btn-text");
-    if (proceedText) proceedText.textContent = document.body.dataset.labelJoinResearchCta || "Join Research ➔";
+    if (proceedText) proceedText.textContent = document.body.dataset.labelJoinResearchCta || "Send Access Link ➔";
     setButtonLoading($("proceedToPaymentBtn"), false);
     $("planGrid")?.querySelectorAll("[data-plan]").forEach((card) => { const active = card.dataset.plan === "sim_1_day";
       card.classList.toggle("active", active);
@@ -1142,12 +1138,12 @@
         throw deliveryError;
       }
       logFlowEvent("join_research_access_magic_link_succeeded", { action: "request_magic_link", status: "succeeded", ui_surface: state.unlock.uiSurface, step: "purchaseStep3" });
-      setText("resendMessage", `We've sent a secure access link to ${email}. Click it to activate your pass.`);
+      setText("resendMessage", `We've sent a secure access link to ${email}. Click it to activate Premium.`);
       showSupportStep(3);
     } catch (err) { if (!isCurrentOperation("checkout", opId)) return;
       unlockTurnstile.reset();
       await unlockTurnstile.init();
-      setText("purchaseEmailError", "Join Research is temporarily unavailable. Please try again.");
+      setText("purchaseEmailError", "Premium registration is temporarily unavailable. Please try again.");
       logFlowEvent("join_research_access_magic_link_failed", { action: "request_magic_link", status: "failed", error_code: err.errorCode, error_message: err.message, ui_surface: state.unlock.uiSurface, step: "purchaseStep1" });
       console.error(JSON.stringify({
         level: "error",
@@ -1539,14 +1535,14 @@
     const banner = document.createElement("div");
     banner.id = "magicSuccessBanner";
     banner.className = "success-banner";
-    banner.textContent = englishUI ? "✅ Research access is active." : "✅ Research Access active. Your report is ready.";
+    banner.textContent = "✅ Premium is active.";
     form?.parentNode?.insertBefore(banner, form); }
   function stripQueryParams() {
     try { window.history.replaceState({}, "", window.location.pathname); } catch (_) {} }
   function handleMagicErrorLanding(params) {
     const error = params.get("error");
     if (!error) return false;
-    if (error === "invalid_link") { setText("coordError", englishUI ? "This access link didn’t work. Request a new one under Join Research." : "This access link has expired or has already been used. Request a new one from the Join Research modal.");
+    if (error === "invalid_link") { setText("coordError", englishUI ? "This access link didn’t work. Request a new one under Explore Premium." : "This access link has expired or has already been used. Request a new one under Explore Premium.");
     } else if (error === "system_error") { setText("coordError", "Something went wrong activating your access. Please try the link again or request a new one.");
       const errorCode = params.get("code");
       console.error(JSON.stringify({

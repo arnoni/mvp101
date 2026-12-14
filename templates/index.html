@@ -75,9 +75,9 @@
 
 <body data-tier="{{ tier|default('free') }}" data-demand-allowed="{{ 'true' if demand_allowed else 'false' }}"
   data-daily-limit="{{ initial_daily_limit|default(3) }}"
-  data-label-go="{{ t.get('go', 'GO') }}" data-label-unlock="{{ t.get('unlock', 'Unlock') }}"
+  data-label-go="{{ t.get('go', 'GO') }}" data-label-unlock="{{ t.get('unlock', 'Explore Premium') }}"
   data-label-active="{{ t.get('available', 'Available') }}" data-label-ready="{{ t.get('ready', 'Ready') }}"
-  data-label-paid-required="{{ t.get('paid_pass_required', 'Research access required') }}"
+  data-label-paid-required="{{ t.get('paid_pass_required', 'Premium required') }}"
   data-label-demand-unlocked="{{ t.get('available', 'Available') }} ✓"
   data-label-demand-locked="{{ t.get('locked', 'Locked') }} 🔒"
   data-label-parsed-as="{{ t.get('parsed_as', 'Parsed as:') }}"
@@ -106,8 +106,7 @@
   data-label-copy-failed-manual="{{ t.get('copy_failed_manual', 'Could not copy. Please copy manually.') }}"
   data-label-email-invalid="{{ t.get('email_invalid', 'Please enter a valid email address.') }}"
   data-label-security-check-required="{{ t.get('security_check_required', 'Please complete the security check.') }}"
-  data-label-redirecting-research-access="{{ t.get('redirecting_research_access', 'Redirecting to research access...') }}"
-  data-label-join-research-cta="{{ t.get('join_research_cta', 'Join Research ➔') }}"
+  data-label-join-research-cta="{{ t['join_research_cta'] }}"
   data-label-resend-enter-email="{{ t.get('resend_enter_email', 'Enter your email above, then click Resend.') }}"
   data-label-resend-fresh-security="{{ t.get('resend_fresh_security', 'Please complete a fresh security check before resend.') }}"
   data-label-error-short-url-blocked="{{ t.get('error_short_url_blocked', 'We couldn’t open this short link. Please paste the full Google Maps link or enter coordinates.') }}"
@@ -123,7 +122,9 @@
     data-daily-limit="{{ initial_daily_limit|default(3) }}">
     <!-- HEADER -->
     <header class="topbar">
-      <div class="pill status-pill" id="userMenuBtn" role="button" tabindex="0">{{ "Joined" if initial_tier|lower == "simulated_paid" else initial_tier|capitalize }}</div>
+      {% set premium_tiers = ['simulated_paid', '1_day', '3_day', 'paid', 'pass_1_day', 'pass_3_day'] %}
+      {% set tier_name = 'Premium' if initial_tier|lower in premium_tiers else 'Basic' if initial_tier|lower == 'free' else initial_tier|capitalize %}
+      <div class="pill status-pill" id="userMenuBtn" role="button" tabindex="0">{{ tier_name }}</div>
       <h1 class="brand">
         <button class="brand-trigger" id="brandTrigger" type="button" data-second-layer-enabled="true">
           <span class="brand-wordmark">{{ t.get('title', 'DillDrill') }}<sup>™</sup></span>
@@ -344,8 +345,8 @@
     <div class="hinted-action join-action">
       <button class="primary-btn{% if demand_allowed %} active{% endif %}" id="supportBtn" type="button"
               {% if demand_allowed %}disabled aria-disabled="true"{% endif %}
-              data-label-active="{{ t.get('available', 'Available') }}" data-label-unlock="{{ t.get('unlock', 'Join') }}">
-        {{ t.get('available', 'Available') if demand_allowed else t.get('unlock', 'Join') }}
+              data-label-active="{{ t.get('available', 'Available') }}" data-label-unlock="{{ t.get('unlock', 'Explore Premium') }}">
+        {{ t.get('available', 'Available') if demand_allowed else t.get('unlock', 'Explore Premium') }}
       </button>
       <button class="action-help" type="button" popovertarget="joinHint" aria-label="{{ t['join_benefits'] }}">ⓘ</button>
       <div id="joinHint" class="action-hint" popover="auto">{{ t['join_hint'] }}</div>
@@ -400,13 +401,13 @@
             t.get('high', 'High') }}</text>
         </svg>
         <button class="gauge-btn small {% if not demand_allowed %}unlock-styled{% endif %}" id="demandGoBtn" disabled
-          data-label-go="{{ t.get('go', 'GO') }}" data-label-unlock="{{ t.get('unlock', 'Unlock') }}">
-          {{ t.get('go', 'GO') if demand_allowed else t.get('unlock', 'Unlock') }}
+          data-label-go="{{ t.get('go', 'GO') }}" data-label-unlock="{{ t.get('unlock', 'Explore Premium') }}">
+          {{ t.get('go', 'GO') if demand_allowed else t.get('unlock', 'Explore Premium') }}
         </button>
       </div>
       <div class="message-board" id="demandMessage" aria-live="polite" data-label-ready="{{ t.get('ready', 'Ready') }}"
-        data-label-locked="{{ t.get('paid_pass_required', 'Research access required') }}">
-        {{ t.get('ready', 'Ready') if demand_allowed else t.get('paid_pass_required', 'Research access required') }}
+        data-label-locked="{{ t.get('paid_pass_required', 'Premium required') }}">
+        {{ t.get('ready', 'Ready') if demand_allowed else t.get('paid_pass_required', 'Premium required') }}
       </div>
     </section>
 
@@ -446,7 +447,7 @@
         <!-- Tier Badge -->
         <div class="tier-badge tier-{{ tier|default('free')|lower }}" id="userTierBadge"
           data-tier="{{ tier|default('free')|lower }}" data-label-tier="{{ t.get('tier', 'TIER') }}">
-          {{ "JOINED" if initial_tier|lower == "simulated_paid" else initial_tier|upper }} {{ t.get('tier', 'TIER') }}
+          {{ t.get('tier', 'TIER') }}: {{ tier_name }}
         </div>
 
         <!-- Status -->
@@ -466,28 +467,14 @@
             {% endif %}
           </div>
         </div>
-        <p class="option-meta" id="userStatusText">
-          {{ t.get('ready', 'Ready') if demand_allowed else t.get('paid_pass_required', 'Research access required') }}
-        </p>
-
-        <!-- Content -->
         <div class="info-grid">
           <div class="info-block">
-            <div class="info-title">⚠️ {{ t.get('limitations_title', 'Free Limitations') }}</div>
-            <ul>
-              <li>{{ t.get('limit_demand_locked', 'Demand checks locked') }}</li>
-              <li id="userDailyLimitItem" data-label-daily-usage="{{ t.get('daily_usage', 'Daily usage') }}">{{ t.get('daily_usage', 'Daily usage') }}: {{ initial_daily_limit|default(3) }}/day</li>
-              <li>{{ t.get('limit_verification', 'Verification required') }}</li>
-            </ul>
+            <div class="info-title">Basic</div>
+            <p class="option-meta">{{ t['work_construction'] }}</p>
           </div>
-
           <div class="info-block">
-            <div class="info-title">💡 {{ t.get('workflow_title', 'Research Workflow') }}</div>
-            <ul>
-              <li>{{ t.get('work_coords', 'Use valid coordinates') }}</li>
-              <li>{{ t.get('work_construction', 'Check construction noise risk') }}</li>
-              <li><strong>{{ t.get('work_unlock', 'Unlock to view demand') }}</strong></li>
-            </ul>
+            <div class="info-title">Premium</div>
+            <p class="option-meta">{{ t['join_hint'] }}</p>
           </div>
         </div>
 
@@ -495,11 +482,8 @@
         {% if not demand_allowed %}
         <div class="modal-footer">
           <button class="cta-unlock" id="userUpgradeBtn">
-            🔓 {{ t.get('unlock_full_access', 'Unlock Full Access') }}
+            {{ t['unlock'] }}
           </button>
-          <div class="cta-subtext">
-            {{ t.get('unlock_subtext', 'Get demand insights + higher accuracy') }}
-          </div>
         </div>
         {% endif %}
       </div>
@@ -700,11 +684,11 @@
       </div>
     </dialog>
 
-    <!-- 4. RESEARCH ACCESS MODAL (DEEP NAVY THEME) -->
+    <!-- 4. PREMIUM MODAL (DEEP NAVY THEME) -->
     <dialog class="modal-layer theme-navy" id="supportModalLayer" aria-labelledby="supportModalTitle">
       <div class="modal">
         <div class="modal-head">
-          <h2 class="modal-title" id="supportModalTitle">{{ t.get('unlock_full_access_title', 'Join Research Group') }}
+          <h2 class="modal-title" id="supportModalTitle">{{ t["unlock"] }}
           </h2>
           <button class="modal-close" type="button" data-close="supportModalLayer"
             aria-label="{{ t.get('close', 'Close') }}">✕</button>
@@ -713,12 +697,7 @@
 
           <!-- Step 1: Email & Plan Selection -->
           <div class="modal-stack purchase-step" id="purchaseStep1">
-            <div class="option-card info-card">
-              <div class="option-title">🔐 {{ t.get('no_account_needed', 'No Account Needed') }}</div>
-              <div class="option-meta">
-                {{ t.get('purchase_intro', 'Request extended research integration parameters.') }}
-              </div>
-            </div>
+            <div class="option-meta">{{ t['join_hint'] }}</div>
 
             <div class="field-group">
               <label class="field-label">1. {{ t.get('select_pass', 'Select Access Level') }}</label>
@@ -733,7 +712,7 @@
                       </svg>
                     </span>
                   </div>
-                  <div class="plan-desc">{{ t.get('pass_1_day_desc', 'Full access for 24 hours') }}</div>
+                  <div class="plan-desc">Premium</div>
                 </button>
 
                 <!-- 3 Day Pass -->
@@ -747,15 +726,14 @@
                       </svg>
                     </span>
                   </div>
-                  <div class="plan-desc">{{ t.get('pass_3_day_desc', 'Full access for 72 hours') }}</div>
+                  <div class="plan-desc">Premium</div>
                   <div class="plan-disabled-label">{{ t.get('coming_soon', 'Coming soon') }}</div>
                 </button>
               </div>
             </div>
 
             <label class="field">
-              <span class="field-label">2. {{ t.get('email_address', 'Email Address') }} ({{
-                t.get('purchase_privacy_note', 'For receipt & access link') }})</span>
+              <span class="field-label">2. {{ t['email_address'] }}</span>
               <input type="email" id="purchaseEmail" class="modal-input" inputmode="email" autocomplete="email"
                 placeholder="you@example.com">
               <div class="inline-error" id="purchaseEmailError" role="alert"></div>
@@ -770,14 +748,14 @@
             <div class="button-group">
               <!-- The Glowing "GO" Button Style -->
               <button class="modal-primary btn-glow" type="button" id="proceedToPaymentBtn">
-                <span class="btn-text">{{ t.get('continue_to_payment', 'Verify Request') }} ➔</span>
+                <span class="btn-text">{{ t['join_research_cta'] }}</span>
                 <span class="btn-spinner hidden">⟳</span>
               </button>
             </div>
 
             <!-- Trust Signals -->
             <div class="trust-signals">
-              {% if current_lang|default('en') == 'en' %}We’ll email you an access link.{% else %}🔒 Protected by secure research authorization gateway{% endif %}
+              {{ t['purchase_privacy_note'] }}
             </div>
 
             <div class="secondary-actions">
@@ -793,8 +771,7 @@
           <div class="modal-stack purchase-step hidden" id="purchaseStep2">
             <div class="processing-state">
               <div class="spinner-large">⟳</div>
-              <div class="option-title">{{ t.get('preparing_checkout', 'Authorizing Preview...') }}</div>
-              <div class="option-meta">{{ t.get('checkout_redirect_msg', "You'll be redirected to activate your session.") }}</div>
+              <div class="option-title">{{ t['preparing_checkout'] }}</div>
             </div>
             <button class="modal-secondary" type="button" id="cancelPaymentBtn">{{ t.get('cancel', 'Cancel') }}</button>
             <div class="inline-error" id="purchaseRedirectError" role="alert"></div>
@@ -1063,7 +1040,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.12"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.13"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 
