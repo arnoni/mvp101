@@ -172,6 +172,13 @@ def test_pick_and_change_location(lang):
         expect(page.locator("#constructionMessage")).to_have_text("Checked")
         assert searches[0]["target"] == "construction"
         assert (searches[0]["location_input"], searches[0]["lat"], searches[0]["lon"]) == parsed_pins[0]
+        expect(page.locator("#reportBtn")).to_have_accessible_name(labels["report"])
+        if lang == "en":
+            page.locator("#constructionMessage").evaluate("el => el.style.minHeight = '1600px'")
+            for width, height in [(320, 568), (568, 320), (375, 740)]:
+                page.set_viewport_size({"width": width, "height": height})
+                verify_launcher(page)
+            assert len(searches) == 1 and not reports
         page.tap("#reportBtn")
         expect(report).to_have_value(original)
         page.fill("#reportNote", "Construction near the entrance")
@@ -214,4 +221,33 @@ def test_pick_and_change_location(lang):
         assert [reports[0]["lat"], reports[0]["lon"]] == list(map(float, changed.split(",")))
         assert reports[0]["note"] == "Construction near the entrance"
         assert not errors
+        if lang == "en":
+            desktop = browser.new_page(viewport={"width": 1280, "height": 800})
+            desktop.route("**/*", respond)
+            desktop.goto("https://picker.test/")
+            verify_launcher(desktop)
         browser.close()
+
+
+def verify_launcher(page):
+    button = page.locator("#reportBtn")
+    expect(button).to_have_count(1)
+    for fraction in (0, 0.5, 1, 0.5):
+        position = page.evaluate("""async fraction => {
+          scrollTo(0, fraction * (document.documentElement.scrollHeight - innerHeight));
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return scrollY;
+        }""", fraction)
+        box = button.bounding_box()
+        assert abs(box["y"] + box["height"] + 16 - page.viewport_size["height"]) <= 2
+        assert abs(box["x"] * 2 + box["width"] - page.viewport_size["width"]) <= 2
+        assert box["x"] >= 16 and box["height"] >= 48
+        if fraction == 1:
+            assert page.locator("#aboutBtn").evaluate("el => el.getBoundingClientRect().bottom") < box["y"]
+    button.click()
+    page.locator(".report-cancel").click()
+    expect(button).to_be_focused()
+    assert page.evaluate("scrollY") == position
+    button.click()
+    page.keyboard.press("Escape")
+    expect(button).to_be_focused()

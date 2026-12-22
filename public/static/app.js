@@ -1720,7 +1720,47 @@
       }
     });
   }
+  function bindReportLayout() {
+    const group = document.querySelector(".report-action");
+    if (!group) return;
+    const hint = $("reportHint");
+    const pulse = [$("visitorPulse"), $("pulseCheck")].filter(Boolean);
+    const viewport = window.visualViewport;
+    const keyboard = navigator.virtualKeyboard;
+    let restingHeight = viewport?.height;
+    let width = window.innerWidth;
+
+    function update() {
+      const rect = group.getBoundingClientRect();
+      document.documentElement.style.setProperty("--report-height", rect.height + "px");
+      const editing = document.activeElement?.matches("input, textarea, [contenteditable=true]");
+      if (viewport && viewport.scale === 1 && (!editing || width !== window.innerWidth)) {
+        restingHeight = viewport.height;
+        width = window.innerWidth;
+      }
+      const typing = keyboard?.boundingRect.height > 0 ||
+        (editing && viewport?.scale === 1 && restingHeight - viewport.height > 120);
+      const occupied = pulse.some(panel => {
+        const box = panel.getBoundingClientRect();
+        return box.height && box.bottom + 8 > rect.top && box.left < rect.right && box.right > rect.left;
+      });
+      const blocked = Boolean(typing || occupied || $("langModalLayer")?.classList.contains("open"));
+      if (blocked && hint?.hidePopover && hint.matches(":popover-open")) hint.hidePopover();
+      if (group.inert !== blocked) group.inert = blocked;
+    }
+    const sizes = new ResizeObserver(update);
+    [group, ...pulse].forEach(el => sizes.observe(el));
+    const language = $("langModalLayer");
+    if (language) new MutationObserver(update).observe(language, { attributeFilter: ["class"] });
+    viewport?.addEventListener("resize", update);
+    keyboard?.addEventListener("geometrychange", update);
+    window.addEventListener("resize", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", () => requestAnimationFrame(update));
+    update();
+  }
   function bindEvents() {
+    bindReportLayout();
     const brandTrigger = $("brandTrigger");
     if (brandTrigger) {
       const playDrill = () => {
@@ -1750,7 +1790,12 @@
     $("userUpgradeBtn")?.addEventListener("click", (event) => { event.preventDefault(); openJoinResearchModal("user_access_modal"); });
     $("userMenuBtn")?.addEventListener("click", openUserModal);
     $("userMenuBtn")?.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openUserModal(); } });
-    $("reportBtn")?.addEventListener("click", (event) => { event.preventDefault(); resetReportModal(); openModal("reportModalLayer"); });
+    $("reportBtn")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.currentTarget.focus({ preventScroll: true });
+      resetReportModal();
+      openModal("reportModalLayer");
+    });
     $("shareBtn")?.addEventListener("click", (event) => { 
       event.preventDefault(); 
       openShareModal(); 

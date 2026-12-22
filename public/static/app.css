@@ -425,7 +425,37 @@ button { font-family: inherit; }
 .primary-btn:active:not(:disabled) { transform: scale(0.97); }
 .hinted-action { position: relative; margin-bottom: 16px; anchor-name: var(--action-anchor); }
 .share-action { --action-anchor: --share; }
-.report-action { --action-anchor: --report; margin-bottom: 12px; }
+:root {
+  --report-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  --report-clearance: calc(var(--report-bottom) + var(--report-height, 50px) + 16px);
+  scroll-padding-bottom: var(--report-clearance);
+}
+.app { padding-bottom: calc(32px + var(--report-clearance)); }
+.report-action {
+  --action-anchor: --report;
+  position: fixed;
+  inset: auto calc(16px + env(safe-area-inset-right, 0px)) var(--report-bottom) calc(16px + env(safe-area-inset-left, 0px));
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  z-index: 18;
+}
+.report-action[inert] { visibility: hidden; }
+#reportBtn {
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+  background: #172337;
+  border: 2px solid #f5b841;
+  box-shadow: 0 3px 9px #0006;
+}
+#reportBtn svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
+#reportHint {
+  max-height: calc(100dvh - var(--report-clearance) - env(safe-area-inset-top, 0px));
+  overflow: auto;
+}
+@supports not (bottom: anchor(top)) {
+  #reportHint { inset: auto 0 var(--report-clearance); }
+}
 .join-action { --action-anchor: --join; }
 .stay-rating {
   height: auto; min-height: 46px; margin-bottom: 16px;
