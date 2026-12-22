@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
   <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.18">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.19">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -413,7 +413,14 @@
 
     <!-- UTILITIES -->
     <div class="hinted-action report-action">
-      <button class="utility-btn" id="reportBtn" type="button">{{ t.get('report', 'Report') }}</button>
+      <button class="utility-btn" id="reportBtn" type="button" aria-haspopup="dialog" aria-controls="reportModalLayer">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="16" cy="16" r="15" fill="#ffca48" fill-opacity=".09" stroke="none"/>
+          <path d="M8 20a8 8 0 0 1 16 0zM7 22h18v2H7z" fill="#ffca48" stroke="none"/>
+          <path d="M14 17v-6h4v6" fill="#ffca48" stroke="#172337"/>
+          <path d="M16 6V3M9 9 6.5 6.5M23 9l2.5-2.5" stroke="#ff6054" stroke-width="2.5"/>
+        </svg>
+        {{ t.get('report', 'Report') }}
       <button class="action-help" type="button" popovertarget="reportHint" aria-label="{{ t['report_hint'] }}">ⓘ</button>
       <div id="reportHint" class="action-hint" popover="auto">{{ t['report_hint'] }}</div>
     </div>
@@ -1040,7 +1047,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.13"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.14"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 
