@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071935">
-  <title>{% if current_lang|default('en') == 'en' %}DillDrill – Construction Noise Risk Estimate{% else %}DillDrill – Construction & Demand Activity{% endif %}</title>
+  <title>DillDrill – {{ t.page_title }}</title>
   <meta property="og:title" content="DillDrill">
-  <meta property="og:description" content="Check construction now, sleep better later.">
+  <meta property="og:description" content="{{ t.social_description }}">
   <meta property="og:image" content="https://dilldrill.com/dilldrill_new_logo_2026.png">
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
@@ -116,6 +116,38 @@
   data-sentry-dsn="{{ sentry_frontend_dsn|default('') }}"
   data-env="{{ settings.ENV|default('production') }}"
   data-user-display-name="{{ user_display_name|default('') }}"
+  data-ui-language="{{ t['ui_language'] }}"
+  data-ui-shared="{{ t['ui_shared'] }}"
+  data-ui-copied="{{ t['ui_copied'] }}"
+  data-ui-changed="{{ t['ui_changed'] }}"
+  data-ui-report-failed="{{ t['ui_report_failed'] }}"
+  data-ui-report-network="{{ t['ui_report_network'] }}"
+  data-ui-report-details="{{ t['ui_report_details'] }}"
+  data-ui-report-notes="{{ t['ui_report_notes'] }}"
+  data-ui-report-location="{{ t['ui_report_location'] }}"
+  data-ui-report-verify="{{ t['ui_report_verify'] }}"
+  data-ui-report-wait="{{ t['ui_report_wait'] }}"
+  data-ui-report-limit="{{ t['ui_report_limit'] }}"
+  data-ui-activation="{{ t['ui_activation'] }}"
+  data-ui-invalid="{{ t['ui_invalid'] }}"
+  data-ui-active="{{ t['ui_active'] }}"
+  data-ui-resent="{{ t['ui_resent'] }}"
+  data-ui-sent="{{ t['ui_sent'] }}"
+  data-ui-resend="{{ t['ui_resend'] }}"
+  data-ui-premium="{{ t['ui_premium'] }}"
+  data-ui-estimate="{{ t['ui_estimate'] }}"
+  data-ui-timeout="{{ t['ui_timeout'] }}"
+  data-ui-retry="{{ t['ui_retry'] }}"
+  data-ui-throttle="{{ t['ui_throttle'] }}"
+  data-ui-running="{{ t['ui_running'] }}"
+  data-ui-verify="{{ t['ui_verify'] }}"
+  data-ui-busy="{{ t['ui_busy'] }}"
+  data-ui-quota="{{ t['ui_quota'] }}"
+  data-resend-link="{{ t['resend_link'] }}"
+  data-complete-security-resend="{{ t['complete_security_resend'] }}"
+  data-verification-failed-refresh="{{ t['verification_failed_refresh'] }}"
+  data-verification-verified="{{ t['verification.verified'] }}"
+  data-page-title="{{ t['page_title'] }}"
   data-current-lang="{{ current_lang }}">
   <main class="app" id="app" data-tier="{{ tier|default('free') }}"
     data-demand-allowed="{{ 'true' if demand_allowed else 'false' }}"
@@ -934,7 +966,7 @@
 
             <!-- Footer -->
             <footer class="about-footer">
-              <p class="copyright">© 2026 DillDrill. All rights reserved.</p>
+              <p class="copyright">{{ t.rights }}</p>
               <p class="version">v1.2.0</p>
             </footer>
 
@@ -975,8 +1007,8 @@
               <span class="lang-item__flag" aria-hidden="true">{{ meta.flag }}</span>
 
               <span class="lang-item__content">
-                <span class="lang-item__label">{{ meta.label }}</span>
-                <span class="lang-item__native">{{ meta.native }}</span>
+                <span class="lang-item__label">{{ meta.label if current_lang == 'en' else t['lang_' ~ code] }}</span>
+                <span class="lang-item__native" lang="{{ code }}">{{ meta.native }}</span>
               </span>
 
               <span class="lang-item__status" aria-hidden="true">
@@ -1047,7 +1079,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.14"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.15"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

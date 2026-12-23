@@ -29,7 +29,7 @@
   function subscribeAccessState(fn) { accessListeners.add(fn); return () => accessListeners.delete(fn); }
   const AccessState = { get: () => ({ ...accessStateValue }), set: setAccessState, readDomAccess, subscribe: subscribeAccessState };
   // ── 2. Module-scope state, constants, utilities
-  const englishUI = (document.body?.dataset.currentLang || document.documentElement.lang || "en") === "en";
+  const copy = document.body.dataset;
   const REPORT_TYPE_VALUES = {
     active: "active",
     maybe: "maybe",
@@ -58,7 +58,7 @@
   const CONSTRUCTION_POSITIVE_MAX = 15;
   const CONSTRUCTION_WARNING_MIN = 86;
   const gaugeAnimationState = new WeakMap();
-  const VERIFY_TIMEOUT_TEXT = "Verification unavailable. Please check your connection or disable ad blockers and try again.";
+  const VERIFY_TIMEOUT_TEXT = copy.uiTimeout || "Verification unavailable. Please check your connection or disable ad blockers and try again.";
   const SEARCH_CHALLENGE_CODES = new Set(["CHALLENGE_REQUIRED", "INVALID_CHALLENGE", "TURNSTILE_REQUIRED", "TURNSTILE_INVALID"]);
   const TURNSTILE_VISIBLE_WAIT_MS = 2500;
   const TURNSTILE_ERROR_RETRY_MS = 650;
@@ -272,7 +272,7 @@
     let data = null;
     try { data = await response.json();
     } catch (err) { if (response.ok) return { ok: true, status: response.status, data: null, response }; }
-    if (!response.ok) { const err = new Error(extractApiMessage(data) || "Something went wrong. Please try again.");
+    if (!response.ok) { const err = new Error(extractApiMessage(data) || copy.uiRetry || "Something went wrong. Please try again.");
       err.status = response.status;
       err.data = data;
       err.errorCode = extractErrorCode(data);
@@ -744,13 +744,13 @@
   const debouncedParseHeroLocation = debounce(parseHeroLocation, 350);
 
   function productSearchErrorMessage(code) {
-    if (code === "FREE_DAILY_QUOTA_EXCEEDED") return "You've reached today's check limit. Try again tomorrow.";
-    if (code === "IP_RATE_LIMIT_EXCEEDED") return englishUI ? "Too many requests. Please wait a moment and try again." : "Too many requests from your location. Please wait and try again.";
-    if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_INVALID") return "Verification failed. Please try again.";
-    if (code === "SEARCH_IN_FLIGHT") return "A search for this location is already running. Please wait.";
-    if (code === "SEARCH_TEMPORARILY_THROTTLED") return "Service temporarily busy. Please try again in a moment.";
-    if (code === "verification_loop_detected") return "Verification could not complete. Please reload the page.";
-    return "Something went wrong. Please try again."; }
+    if (code === "FREE_DAILY_QUOTA_EXCEEDED") return copy.uiQuota || "You've reached today's check limit. Try again tomorrow.";
+    if (code === "IP_RATE_LIMIT_EXCEEDED") return copy.uiBusy || "Too many requests. Please wait a moment and try again.";
+    if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_INVALID") return copy.uiVerify || "Verification failed. Please try again.";
+    if (code === "SEARCH_IN_FLIGHT") return copy.uiRunning || "A search for this location is already running. Please wait.";
+    if (code === "SEARCH_TEMPORARILY_THROTTLED") return copy.uiThrottle || "Service temporarily busy. Please try again in a moment.";
+    if (code === "verification_loop_detected") return copy.verificationFailedRefresh || "Verification could not complete. Please reload the page.";
+    return copy.uiRetry || "Something went wrong. Please try again."; }
   function handleStructuredSearchError(err, attemptId) {
     const code = err?.errorCode || null;
     if ((err?.status === 429 || err?.status === 503) && !code) {
@@ -815,7 +815,7 @@
     return !responseKey || !currentKey || responseKey === currentKey; }
   async function fetchConstruction(options = {}) {
     logSearchEvent("search_submit_clicked", { trigger: options.trigger || "unknown" });
-    if (searchRequestInFlight || state.hero.searchRequestInFlight) return blockSearchSubmit("request_in_flight", "A search is already running. Please wait.");
+    if (searchRequestInFlight || state.hero.searchRequestInFlight) return blockSearchSubmit("request_in_flight", copy.uiRunning || "A search is already running. Please wait.");
     if (!state.coords.valid) return blockSearchSubmit("invalid_location", state.input.error || document.body.dataset.labelCoordinatesNotSet);
     const turnstileToken = getHeroTurnstileToken();
     const turnstileRequiredForSearch = isHeroTurnstileRequired();
@@ -851,7 +851,7 @@
         heroTurnstile.reset();
         setSearchState("idle");
         state.hero.constructionStatus = "error";
-        setText("constructionMessage", "Verification failed. Please try again.");
+        setText("constructionMessage", copy.uiVerify || "Verification failed. Please try again.");
         return null;
       }
       const { data } = await apiPost("/api/search", payload);
@@ -876,7 +876,7 @@
         logSearchEvent("search_ui_render_blocked_no_backend_response", { attempt_id: attemptId, block_reason: "missing_construction_result" });
         state.hero.constructionStatus = "error";
         setSearchState("response_missing_result");
-        setText("constructionMessage", englishUI ? "We couldn’t get a noise risk estimate. Please try again." : "Search completed, but no construction result was returned. Please try again.");
+        setText("constructionMessage", copy.uiEstimate || "We couldn’t get a noise risk estimate. Please try again.");
         return null;
       }
       if (!resultIsCurrent(result)) {
@@ -943,7 +943,7 @@
         setSearchState("idle");
         heroTurnstile.reset();
         await heroTurnstile.init();
-        setText("demandMessage", "Verification failed. Please try again.");
+        setText("demandMessage", copy.uiVerify || "Verification failed. Please try again.");
         return null;
       }
       const demandPayload = searchPayload("demand");
@@ -951,7 +951,7 @@
         console.warn(JSON.stringify({ level: "warning", event: "search_payload_missing_token", attempt_id: demandAttemptId, search_state: state.hero.searchState }));
         heroTurnstile.reset();
         setSearchState("idle");
-        setText("demandMessage", "Verification failed. Please try again.");
+        setText("demandMessage", copy.uiVerify || "Verification failed. Please try again.");
         return null;
       }
       const { data } = await apiPost("/api/search", demandPayload);
@@ -1079,14 +1079,14 @@
     const cooldownMs = Math.max(0, state.unlock.cooldownUntil - Date.now());
     const cooldownActive = cooldownMs > 0;
     btn.disabled = !email || !unlockTurnstile.getToken() || cooldownActive || state.unlock.resendSubmitting;
-    if (cooldownActive) btn.textContent = `Resend Access Link (${Math.ceil(cooldownMs / 1000)}s)`;
-    else btn.textContent = document.body.dataset.labelResendLink || "Resend Access Link";
+    if (cooldownActive) btn.textContent = `${copy.resendLink || "Resend Access Link"} (${Math.ceil(cooldownMs / 1000)}s)`;
+    else btn.textContent = copy.resendLink || "Resend Access Link";
     const hint = $("resendTurnstileHint");
     if (hint) {
       const hasToken = Boolean(unlockTurnstile.getToken());
       hint.textContent = hasToken
-        ? (englishUI ? "Security check complete." : "Security check complete. You can resend now.")
-        : "Complete a fresh security check to enable resend.";
+        ? (copy.verificationVerified || "Security check complete.")
+        : (copy.completeSecurityResend || "Complete a fresh security check to enable resend.");
     } }
   function startResendCooldown() {
     state.unlock.cooldownUntil = Date.now() + 180000;
@@ -1138,12 +1138,12 @@
         throw deliveryError;
       }
       logFlowEvent("join_research_access_magic_link_succeeded", { action: "request_magic_link", status: "succeeded", ui_surface: state.unlock.uiSurface, step: "purchaseStep3" });
-      setText("resendMessage", `We've sent a secure access link to ${email}. Click it to activate Premium.`);
+      setText("resendMessage", copy.uiSent.replace("{email}", () => email));
       showSupportStep(3);
     } catch (err) { if (!isCurrentOperation("checkout", opId)) return;
       unlockTurnstile.reset();
       await unlockTurnstile.init();
-      setText("purchaseEmailError", "Premium registration is temporarily unavailable. Please try again.");
+      setText("purchaseEmailError", copy.uiPremium || "Premium registration is temporarily unavailable. Please try again.");
       logFlowEvent("join_research_access_magic_link_failed", { action: "request_magic_link", status: "failed", error_code: err.errorCode, error_message: err.message, ui_surface: state.unlock.uiSurface, step: "purchaseStep1" });
       console.error(JSON.stringify({
         level: "error",
@@ -1183,12 +1183,12 @@
       state.unlock.email = email;
       startResendCooldown();
       showSupportStep(3);
-      setText("resendMessage", englishUI ? `Check ${email} for a new access link.` : `We've sent a fresh access link to ${email}.`);
+      setText("resendMessage", copy.uiResent.replace("{email}", () => email));
       logFlowEvent("join_research_access_resend_succeeded", { action: "resend_magic_link", status: "succeeded", ui_surface: state.unlock.uiSurface, step: "purchaseStep3" });
     } catch (err) { if (!isCurrentOperation("resend", opId)) return;
       unlockTurnstile.reset();
       await unlockTurnstile.init();
-      setText("purchaseEmailError", "Could not resend right now. Please try again.");
+      setText("purchaseEmailError", copy.uiResend || "Could not resend right now. Please try again.");
       logFlowEvent("join_research_access_resend_failed", { action: "resend_magic_link", status: "failed", error_code: err.errorCode, error_message: err.message, ui_surface: state.unlock.uiSurface, step: "purchaseStep1" });
       console.error(JSON.stringify({
         level: "error",
@@ -1304,23 +1304,23 @@
   function reportSubmissionMessage(err, code) {
     if (err.status === 429) {
       return code === "daily_report_quota_exceeded"
-        ? "You've reached today's report limit. Please try again tomorrow."
-        : "Please wait a moment before sending another report.";
+        ? copy.uiReportLimit || "You've reached today's report limit. Please try again tomorrow."
+        : copy.uiReportWait || "Please wait a moment before sending another report.";
     }
     if (code === "turnstile_failed" || code === "turnstile_required") {
-      return "Please complete the security check again, then send your report.";
+      return copy.uiReportVerify || "Please complete the security check again, then send your report.";
     }
     if (err.data?.status === "invalid_location" || code === "invalid_location") {
-      return "Please check the location on your report and try again.";
+      return copy.uiReportLocation || "Please check the location on your report and try again.";
     }
     if (code === "report_description_too_short") {
-      return "Please enter at least 10 characters or leave the notes blank.";
+      return copy.uiReportNotes || "Please enter at least 10 characters or leave the notes blank.";
     }
-    if (err.status === 422) return "Please check your report details and try again.";
+    if (err.status === 422) return copy.uiReportDetails || "Please check your report details and try again.";
     if (!err.status && err.cause) {
-      return "We couldn't confirm your report was sent. Please check your connection and try again.";
+      return copy.uiReportNetwork || "We couldn't confirm your report was sent. Please check your connection and try again.";
     }
-    return "We couldn't confirm your report was sent. Please try again in a moment.";
+    return copy.uiReportFailed || "We couldn't confirm your report was sent. Please try again in a moment.";
   }
   async function submitReport(event) { event?.preventDefault?.();
     const note = normalizeInput($("reportNote")?.value || "");
@@ -1340,7 +1340,7 @@
       if (cancelReportWatch) await pendingReportFix;
       if (attemptId !== state.report.submitAttemptId || !$("reportModalLayer")?.open) return;
       if (parsed !== state.report.locationParsed) {
-        setText("reportError", "Location changed. Please submit again.");
+        setText("reportError", copy.uiChanged || "Location changed. Please submit again.");
         return;
       }
       const { data } = await apiPost("/api/user-reports", {
@@ -1434,15 +1434,13 @@
   function getShareUrl() {
     return $("shareUrlBox")?.textContent?.trim() || window.location.href.split("?")[0]; }
   function defaultShareText() {
-    if (englishUI) return $("shareText")?.defaultValue || "";
-    const senderName = document.body.dataset.userDisplayName || "Someone";
-    return `${senderName} checked a property with DillDrill — and thinks you should too before you commit. See construction activity near any address in seconds:`; }
+    return $("shareText")?.defaultValue || ""; }
   function updateShareCounter() {
     const text = $("shareText")?.value || "";
     setText("shareCharCount", `${text.length} / 220`); }
   async function copyToClipboard(text) { try {
       await navigator.clipboard.writeText(text);
-      notify("Copied.", "success");
+      notify(copy.uiCopied || "Copied.", "success");
       captureEvent("share_copied", { surface: state.modals.active });
       return true;
     } catch (err) { const msg = document.body.dataset.labelCopyFailedManual || "Could not copy. Please copy manually.";
@@ -1453,15 +1451,15 @@
     return copyToClipboard(`${text} ${getShareUrl()}`.trim()); }
   async function shareNative() {
     const payload = {
-      title: englishUI ? "🏗️ Check construction noise risk" : "🏗️ Check what's being built near this address",
+      title: `🏗️ ${copy.pageTitle || "Check construction noise risk"}`,
       text: defaultShareText(),
       url: getShareUrl()
     };
     try { if (navigator.share) await navigator.share(payload);
       else await copyAll();
       closeModal("shareModalLayer");
-      if (navigator.share || !englishUI) {
-        notify(englishUI ? "Share options opened." : "Shared.", "success");
+      if (navigator.share) {
+        notify(copy.uiShared || "Share options opened.", "success");
       }
       captureEvent("native_share_completed", { method: navigator.share ? "native" : "clipboard" });
     } catch (err) { if (err?.name === "AbortError") return;
@@ -1492,8 +1490,8 @@
     } catch (err) { item.classList.remove("is-loading");
       item.querySelector(".lang-item__check")?.classList.remove("hidden");
       item.querySelector(".lang-item__spinner")?.classList.add("hidden");
-      setText("langError", err.message || "Could not change language.");
-      notify("Could not change language. Please try again.", "error"); } }
+      setText("langError", copy.uiLanguage || "Could not change language. Please try again.");
+      notify(copy.uiLanguage || "Could not change language. Please try again.", "error"); } }
   function bindHintHover(trigger, hoverTarget = trigger) {
     const hint = trigger?.popoverTargetElement;
     if (!hint?.showPopover) return;
@@ -1535,15 +1533,15 @@
     const banner = document.createElement("div");
     banner.id = "magicSuccessBanner";
     banner.className = "success-banner";
-    banner.textContent = "✅ Premium is active.";
+    banner.textContent = copy.uiActive || "✅ Premium is active.";
     form?.parentNode?.insertBefore(banner, form); }
   function stripQueryParams() {
     try { window.history.replaceState({}, "", window.location.pathname); } catch (_) {} }
   function handleMagicErrorLanding(params) {
     const error = params.get("error");
     if (!error) return false;
-    if (error === "invalid_link") { setText("coordError", englishUI ? "This access link didn’t work. Request a new one under Explore Premium." : "This access link has expired or has already been used. Request a new one under Explore Premium.");
-    } else if (error === "system_error") { setText("coordError", "Something went wrong activating your access. Please try the link again or request a new one.");
+    if (error === "invalid_link") { setText("coordError", copy.uiInvalid || "This access link didn’t work. Request a new one under Explore Premium.");
+    } else if (error === "system_error") { setText("coordError", copy.uiActivation || "Something went wrong activating your access. Please try the link again or request a new one.");
       const errorCode = params.get("code");
       console.error(JSON.stringify({
         level: "error",

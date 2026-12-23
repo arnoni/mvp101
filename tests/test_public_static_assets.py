@@ -4,7 +4,10 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from jinja2 import Template
 from starlette.requests import Request
+
+from app.services.i18n import LANG_META, TRANSLATIONS
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_STATIC = ROOT / "public" / "static"
@@ -87,10 +90,13 @@ def test_templates_reference_public_png_logo_without_missing_favicons():
 
 
 def test_homepage_open_graph_metadata_is_present():
+    homepage = Template(INDEX_HTML, autoescape=True).render(
+        t=TRANSLATIONS["en"], current_lang="en", LANG_META=LANG_META, settings={}
+    )
     assert '<meta property="og:title" content="DillDrill">' in INDEX_HTML
     assert (
         '<meta property="og:description" content="Check construction now, sleep better later.">'
-        in INDEX_HTML
+        in homepage
     )
     assert (
         '<meta property="og:image" '

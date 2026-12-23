@@ -5,6 +5,7 @@ self.addEventListener('install', (event) => {
                 '/',
                 '/static/graphics/DillDrill_banner_selected.svg',
                 '/offline.html',
+                '/static/offline.js',
             ]);
         })
     );

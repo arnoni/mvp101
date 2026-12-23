@@ -49,7 +49,8 @@ def test_intent_created_path_transitions_to_check_email_step():
     assert marker in app_js
     snippet = app_js[app_js.index(marker): app_js.index(marker) + 1500]
     assert "showSupportStep(3);" in snippet
-    assert "We've sent a secure access link to ${email}." in snippet
+    assert 'copy.uiSent.replace("{email}", () => email)' in snippet
+    assert "We've sent a secure access link to {email}." in TRANSLATIONS["en"]["ui_sent"]
 
 
 def test_empty_location_is_not_sent_as_zero_or_simulated_report():

@@ -12,6 +12,7 @@ from app.schemas.search import GaugeResult, SearchRequest, SearchResponse, Searc
 from app.services.bucket_engine import BucketEngine
 from app.services.construction_messages import get_construction_completion_message
 from app.services.construction_score import construction_score
+from app.services.i18n import t
 from app.services.report_renderer import ReportRenderer
 
 logger = structlog.get_logger(__name__)
@@ -389,7 +390,7 @@ class SearchService:
                     score=demand_score,
                     coord_key=coord_key,
                     message_code="DEMAND_READY",
-                    message="Demand analysis complete",
+                    message=t("demand_complete", locale),
                 )
 
             response = SearchResponse(
