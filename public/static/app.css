@@ -293,6 +293,19 @@ body {
   font-size: 11px;
   color: #b5c8da;
 }
+.signal-stamps .signal-stamps__item--updated {
+  border-radius: 10px;
+  background: linear-gradient(160deg, #143c49, transparent 80%);
+  box-shadow: inset 0 2px #65d8bb;
+}
+.signal-stamps .signal-stamps__item--updated .signal-stamps__icon {
+  background: #174b4c;
+  color: #b8f1e1;
+}
+.signal-stamps .signal-stamps__item--updated .signal-stamps__detail {
+  color: #b8f1e1;
+  font-weight: 700;
+}
 .signal-stamps .signal-stamps__footer {
   display: flex;
   align-items: center;
