@@ -149,7 +149,11 @@ def search(client, *, lat=16.0199444):
     return response.json()
 
 
-def test_report_scores_all_sites_and_preserves_uncertainty_and_distance_limit(client):
+@pytest.mark.parametrize("quotas_enabled", [False, True])
+def test_report_scores_all_sites_and_preserves_uncertainty_and_distance_limit(
+    client, monkeypatch, quotas_enabled
+):
+    monkeypatch.setattr("app.core.config.settings.DAILY_QUOTAS_ENABLED", quotas_enabled)
     rows = [
         row("private-foundation", 15.004, "FOUND"),
         row("private-fit", 43.155, "FIT"),
@@ -188,7 +192,7 @@ def test_report_scores_all_sites_and_preserves_uncertainty_and_distance_limit(cl
         assert abs(moved["noise_risk"][bound] - initial["noise_risk"][bound]) <= 5
     assert [call["lat"] for call in app.state.siteclock_repo.calls] == [16.0199444, 16.0199614]
     assert all(call["radius_m"] == 110 for call in app.state.siteclock_repo.calls)
-    assert app.state.quota_repo.consumed == 2
+    assert app.state.quota_repo.consumed == (2 if quotas_enabled else 0)
     assert not app.state.redis.locks
 
 

@@ -11,6 +11,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from upstash_redis.asyncio import Redis
 
+from app.core.config import settings
 from app.core.keys import KeyBuilder
 from app.models.models import BillingPlan, SimulatedBillingPlan, SimulatedUserPass, UserPass
 
@@ -213,18 +214,19 @@ class EntitlementService:
                                         identity_kind=identity_kind,
                                         anon_cohort=anon_cohort,
                                     )
-                        await EntitlementService._insert_funnel_event(
-                            db_engine=db_engine,
-                            user_id=user_id,
-                            event_name="quota_expired",
-                            effective_tier="free",
-                            metadata={
-                                "prior_tier": payload.get("tier"),
-                                "prior_daily_limit": payload.get("daily_limit"),
-                                "new_daily_limit": free_limit,
-                                "source": "redis_expiration_check",
-                            },
-                        )
+                        if settings.DAILY_QUOTAS_ENABLED:
+                            await EntitlementService._insert_funnel_event(
+                                db_engine=db_engine,
+                                user_id=user_id,
+                                event_name="quota_expired",
+                                effective_tier="free",
+                                metadata={
+                                    "prior_tier": payload.get("tier"),
+                                    "prior_daily_limit": payload.get("daily_limit"),
+                                    "new_daily_limit": free_limit,
+                                    "source": "redis_expiration_check",
+                                },
+                            )
                         if payload.get("tier") == TierStatus.SIMULATED_PAID.value:
                             await EntitlementService._insert_funnel_event(
                                 db_engine=db_engine,
@@ -237,16 +239,17 @@ class EntitlementService:
                                     "source": "redis_expiration_check",
                                 },
                             )
-                        await EntitlementService._insert_funnel_event(
-                            db_engine=db_engine,
-                            user_id=user_id,
-                            event_name="quota_reset",
-                            effective_tier="free",
-                            metadata={
-                                "new_daily_limit": free_limit,
-                                "source": "redis_expiration_check",
-                            },
-                        )
+                        if settings.DAILY_QUOTAS_ENABLED:
+                            await EntitlementService._insert_funnel_event(
+                                db_engine=db_engine,
+                                user_id=user_id,
+                                event_name="quota_reset",
+                                effective_tier="free",
+                                metadata={
+                                    "new_daily_limit": free_limit,
+                                    "source": "redis_expiration_check",
+                                },
+                            )
                         struct_logger.info(
                             "entitlement_expiry_detected",
                             user_id=user_id,
@@ -254,11 +257,12 @@ class EntitlementService:
                             new_tier="FREE",
                             free_daily_limit=free_limit,
                         )
-                        await EntitlementService.reset_remaining_quota_on_expiry(
-                            db_engine=db_engine,
-                            user_id=user_id,
-                            free_daily_limit=free_limit,
-                        )
+                        if settings.DAILY_QUOTAS_ENABLED:
+                            await EntitlementService.reset_remaining_quota_on_expiry(
+                                db_engine=db_engine,
+                                user_id=user_id,
+                                free_daily_limit=free_limit,
+                            )
                         return EntitlementResult(
                             tier=TierStatus.FREE,
                             active_plan_code=None,
@@ -430,7 +434,7 @@ class EntitlementService:
                 daily_limit = int(free_row["daily_limit"]) if free_row and free_row.get("daily_limit") else 3
                 
                 current_remaining = free_row.get("remaining_quota") if free_row else None
-                if current_remaining is not None and int(current_remaining) <= 0:
+                if settings.DAILY_QUOTAS_ENABLED and current_remaining is not None and int(current_remaining) <= 0:
                     await EntitlementService._insert_funnel_event(
                         db_engine=db_engine,
                         user_id=user_id,
@@ -460,17 +464,18 @@ class EntitlementService:
                 )
                 cached_tier = str(cached_payload.get("tier", ""))
                 if cached_tier == TierStatus.SIMULATED_PAID.value:
-                    await EntitlementService._insert_funnel_event(
-                        db_engine=db_engine,
-                        user_id=user_id,
-                        event_name="quota_expired",
-                        effective_tier="free",
-                        metadata={
-                            "prior_tier": cached_tier,
-                            "new_tier": "FREE",
-                            "source": "db_entitlement_resolution",
-                        },
-                    )
+                    if settings.DAILY_QUOTAS_ENABLED:
+                        await EntitlementService._insert_funnel_event(
+                            db_engine=db_engine,
+                            user_id=user_id,
+                            event_name="quota_expired",
+                            effective_tier="free",
+                            metadata={
+                                "prior_tier": cached_tier,
+                                "new_tier": "FREE",
+                                "source": "db_entitlement_resolution",
+                            },
+                        )
                     await EntitlementService._insert_funnel_event(
                         db_engine=db_engine,
                         user_id=user_id,
@@ -483,16 +488,17 @@ class EntitlementService:
                             "new_daily_limit": daily_limit,
                         },
                     )
-                    await EntitlementService._insert_funnel_event(
-                        db_engine=db_engine,
-                        user_id=user_id,
-                        event_name="quota_reset",
-                        effective_tier="free",
-                        metadata={
-                            "new_daily_limit": daily_limit,
-                            "source": "db_entitlement_resolution",
-                        },
-                    )
+                    if settings.DAILY_QUOTAS_ENABLED:
+                        await EntitlementService._insert_funnel_event(
+                            db_engine=db_engine,
+                            user_id=user_id,
+                            event_name="quota_reset",
+                            effective_tier="free",
+                            metadata={
+                                "new_daily_limit": daily_limit,
+                                "source": "db_entitlement_resolution",
+                            },
+                        )
                 return result
         except Exception as exc:
             logger.error("ENTITLEMENT_DB_QUERY_FAILED user_id=%s err=%s", user_id, exc)

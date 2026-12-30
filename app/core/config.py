@@ -177,6 +177,9 @@ class Settings(BaseSettings):
     DODO_WEBHOOK_SECRET: Optional[str] = Field(None, description="Dodo webhook HMAC secret")
     
     # Quota (rolling windows, single-digit caps)
+    DAILY_QUOTAS_ENABLED: bool = Field(
+        False, description="Enforce daily search credits and successful report submission caps"
+    )
     QUOTA_FREE_ROLLING60_SOFT: int = 1
     QUOTA_FREE_ROLLING60_HARD: int = 2
     QUOTA_FREE_ROLLING24H_LIMIT: int = 2

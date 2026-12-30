@@ -36,6 +36,7 @@ from app.services.quota_service import (
     consume_construction_credit,
     get_or_initialize_remaining_quota,
     has_construction_query,
+    record_construction_query,
 )
 from app.utils.security import verify_turnstile, verify_turnstile_dependency, get_client_ip, protect_mutation
 from app.utils.rate_limits import (
@@ -621,6 +622,7 @@ async def search(
         entitlement_stale = getattr(request.state, "entitlement_stale", False)
         daily_limit = int(getattr(request.state, "daily_limit", 3) or 3)
         turnstile_token = (data.turnstile_token or "").strip()
+        daily_quotas_enabled = settings.DAILY_QUOTAS_ENABLED
         turnstile_present = bool(turnstile_token)
         if not isinstance(data.target, SearchTarget):
             logger.warning(
@@ -883,7 +885,8 @@ async def search(
         )
         is_authenticated_tier = user_id is not None and tier in paid_quota_tiers
         is_authenticated_construction_quota = (
-            is_authenticated_tier
+            daily_quotas_enabled
+            and is_authenticated_tier
             and data.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH)
         )
         identity_kind = "paid" if is_authenticated_tier else "anon"
@@ -968,7 +971,10 @@ async def search(
                 "identity_kind": identity_kind,
                 "effective_tier": tier.value,
                 "redis_quota_remaining": gate_result.remaining_after,
-                "quota_authority": "db" if is_authenticated_construction_quota else "redis",
+                "quota_authority": (
+                    ("db" if is_authenticated_construction_quota else "redis")
+                    if daily_quotas_enabled else "disabled"
+                ),
                 "redis_block_suppressed": (
                     gate_result.decision.verdict == PolicyVerdict.BLOCK
                     and is_authenticated_construction_quota
@@ -985,7 +991,9 @@ async def search(
             )
 
         service_quota_remaining = (
-            daily_limit if is_authenticated_construction_quota else gate_result.remaining_after
+            daily_limit
+            if not daily_quotas_enabled or is_authenticated_construction_quota
+            else gate_result.remaining_after
         )
         limit = daily_limit
         checks_today = max(0, limit - service_quota_remaining)
@@ -1021,7 +1029,9 @@ async def search(
             )
 
         should_consume_redis_quota = (
-            user_id is None and data.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH)
+            daily_quotas_enabled
+            and user_id is None
+            and data.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH)
         )
         if (
             should_consume_redis_quota
@@ -1123,7 +1133,21 @@ async def search(
                     },
                 )
 
-        if user_id is not None and db_engine is not None:
+        if not daily_quotas_enabled:
+            response_payload.quota = QuotaMeta(
+                consumed=False,
+                remaining=service_quota_remaining,
+                effective_tier=tier_str,
+                reason="daily_quota_disabled",
+            )
+            if user_id is not None and db_engine is not None and response_payload.construction:
+                async with AsyncSession(db_engine) as query_db:
+                    await record_construction_query(
+                        db=query_db,
+                        user_id=uuid.UUID(str(user_id)),
+                        query_fingerprint=query_fingerprint,
+                    )
+        elif user_id is not None and db_engine is not None:
             user_uuid = uuid.UUID(str(user_id))
             if data.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH):
                 try:
@@ -1765,12 +1789,14 @@ async def user_report_submit(
                 ).model_dump() | {"error_id": error_id}
             )
         ugc_data = _map_user_report_to_ugc(data)
-        daily_limit = USER_REPORT_DAILY_SUCCESS_LIMIT
-        success_quota_key, success_quota_limit = await _assert_user_report_success_quota_available(
-            request, redis_cli, limit=daily_limit
-        )
+        success_quota = None
+        if settings.DAILY_QUOTAS_ENABLED:
+            success_quota = await _assert_user_report_success_quota_available(
+                request, redis_cli, limit=USER_REPORT_DAILY_SUCCESS_LIMIT
+            )
         result = await ugc_report_submit(request=request, data=ugc_data, _turnstile_verified=True, quota_repo=quota_repo, policy_engine=policy_engine)
-        if not result.get("duplicate", False):
+        if success_quota is not None and not result.get("duplicate", False):
+            success_quota_key, success_quota_limit = success_quota
             try:
                 # quota incremented only after successful DB commit
                 await _increment_user_report_success_quota(

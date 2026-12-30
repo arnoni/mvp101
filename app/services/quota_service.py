@@ -185,6 +185,23 @@ async def has_construction_query(
     return exists
 
 
+async def record_construction_query(
+    *, db: AsyncSession, user_id: uuid.UUID, query_fingerprint: str
+) -> None:
+    """Record the same-location prerequisite for Demand without updating a credit balance."""
+    await db.execute(
+        text(
+            """
+            INSERT INTO construction_queries (user_id, fingerprint)
+            VALUES (:user_id, :fingerprint)
+            ON CONFLICT (user_id, fingerprint) DO NOTHING
+            """
+        ),
+        {"user_id": user_id, "fingerprint": query_fingerprint},
+    )
+    await db.commit()
+
+
 async def consume_construction_credit(
     *,
     db: AsyncSession,

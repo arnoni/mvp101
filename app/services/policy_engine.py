@@ -95,34 +95,26 @@ class PolicyEngine:
         if context.paid_tier in {TierStatus.SIMULATED_PAID, TierStatus.PASS_1_DAY, TierStatus.PASS_3_DAY}:
             max_results = self.PAID_TIER_RESULTS
             
-        # 2. Check Quota
-        quota_key = self.get_quota_key(
-            context.user_id, 
-            context.anon_id, 
-            context.paid_tier, 
-            context.entitlement_stale
-        )
-        
-        try:
-            current_usage = await self.quota_repo.get_usage(quota_key, redis_op="quota_check")
-        except RuntimeError as e:
-            # Handle redis_unavailable or other repo errors
-            # For the landing page/evaluation, we might want to fail-open (allow with 0 usage)
-            # or fail-closed. Given this is a lead magnet, fail-open for 'evaluate' is often
-            # preferred so the UI doesn't break, while 'run_gate' (mutation) might fail-closed.
-            # However, QuotaRepository is documented as fail-closed.
-            # Let's assume 0 usage for UI hints if Redis is down.
-            current_usage = 0
-            
-        quota_remaining = max(0, limit - current_usage)
-        
-        if current_usage >= limit:
-            return PolicyDecision(
-                verdict=PolicyVerdict.BLOCK,
-                quota_remaining=0,
-                max_results=max_results,
-                retry_after=3600 * 24 # Try again tomorrow (simplified)
+        # Keep the legacy numeric fields at their unused balance while quotas are off.
+        quota_remaining = limit
+        if settings.DAILY_QUOTAS_ENABLED:
+            quota_key = self.get_quota_key(
+                context.user_id, context.anon_id, context.paid_tier, context.entitlement_stale
             )
+            try:
+                current_usage = await self.quota_repo.get_usage(quota_key, redis_op="quota_check")
+            except RuntimeError:
+                # Status evaluation is advisory. The quota write still fails closed.
+                current_usage = 0
+
+            quota_remaining = max(0, limit - current_usage)
+            if current_usage >= limit:
+                return PolicyDecision(
+                    verdict=PolicyVerdict.BLOCK,
+                    quota_remaining=0,
+                    max_results=max_results,
+                    retry_after=3600 * 24,
+                )
             
         # 3. Friction / Turnstile Check
         # If policy demands Turnstile provided, check if it's there?
@@ -261,9 +253,13 @@ async def run_gate(
                 ).model_dump(),
             )
 
-    quota_key = PolicyEngine.get_quota_key(user_id, anon_id, tier, entitlement_stale)
-
     limit = max(1, int(daily_limit))
+    if not settings.DAILY_QUOTAS_ENABLED:
+        return GateResult(
+            decision=decision, remaining_after=limit, admin_bypass=False, quota_limit=limit
+        )
+
+    quota_key = PolicyEngine.get_quota_key(user_id, anon_id, tier, entitlement_stale)
 
     raw_idempotency_key = (request.headers.get("Idempotency-Key") or "").strip()[:128]
     idempotency_key = None
