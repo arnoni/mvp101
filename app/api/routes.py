@@ -24,7 +24,7 @@ from app.schemas.user_reports import (
     UserReportRequest,
     UserReportResponse,
 )
-from app.services.search_service import SearchService, SearchDependencies
+from app.services.search_service import SITECLOCK_SCORE_SOURCE, SearchDependencies, SearchService
 from app.services.area_bucketer import AreaBucketer
 from app.services.analytics import capture, posthog
 from app.services.entitlement_service import EntitlementService, TierStatus
@@ -997,6 +997,7 @@ async def search(
                 precompute_repo=precompute_repo,
                 demand_service=demand_service,
                 poi_service=getattr(request.app.state, "poi_service", None),
+                siteclock_repo=getattr(request.app.state, "siteclock_repo", None),
             )
         )
         response_payload = await service.run(
@@ -1364,6 +1365,7 @@ async def search(
             and tier == TierStatus.FREE
             and response_payload.construction is not None
             and response_payload.construction.score is not None
+            and response_payload.construction.score_source != SITECLOCK_SCORE_SOURCE
         ):
             original_score = response_payload.construction.score
             try:

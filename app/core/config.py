@@ -3,8 +3,8 @@
 # Implements TSD Section 10: Constraints & Limitations (Da Nang BBox)
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import AliasChoices, Field, field_validator
-from typing import Any, Dict, List, Optional
+from pydantic import AliasChoices, Field, SecretStr, field_validator
+from typing import Any, Dict, List, Literal, Optional
 import json
 
 class Settings(BaseSettings):
@@ -73,6 +73,11 @@ class Settings(BaseSettings):
     TELEMETRY_RATE_LIMIT_WINDOW_SECONDS: int = Field(60, ge=1)
     ADMIN_BYPASS_TOKEN: Optional[str] = Field(None, description="Signed admin token to bypass quotas/fallbacks")
     DATABASE_URL: Optional[str] = Field(None, description="PostgreSQL connection string (e.g., Neon) with sslmode=require")
+    SITECLOCK_NOISE_DATABASE_URL: str | None = Field(
+        None, description="Read-only SiteClock serving database for construction noise reports",
+    )
+    SITECLOCK_NOISE_PINNED_SNAPSHOT_ID: Literal["january-1270"] | None = None
+    SITECLOCK_NOISE_OWNER_DECISION: SecretStr | None = None
     APP_ORIGIN: Optional[str] = Field(None, description="Allowed origin for CSRF checks, e.g. https://yourdomain.com")
     APP_BASE_URL: Optional[str] = Field(None, description="Canonical application base URL")
     PUBLIC_BASE_URL: Optional[str] = Field(None, description="Public base URL alias")

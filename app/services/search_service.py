@@ -1,31 +1,62 @@
+import asyncio
+import hmac
 import json
 import time
 from dataclasses import dataclass
-from datetime import date
-from typing import Optional
+from datetime import date, datetime, timedelta, timezone
 
 import sentry_sdk
 import structlog
 
 from app.core.analytics import capture
-from app.schemas.search import GaugeResult, SearchRequest, SearchResponse, SearchTarget
+from app.core.config import settings
+from app.schemas.search import (
+    ConstructionRiskRange,
+    GaugeResult,
+    SearchRequest,
+    SearchResponse,
+    SearchTarget,
+)
 from app.services.bucket_engine import BucketEngine
 from app.services.construction_messages import get_construction_completion_message
+from app.services.construction_noise import score_siteclock
 from app.services.construction_score import construction_score
 from app.services.i18n import t
 from app.services.report_renderer import ReportRenderer
+from app.services.siteclock_repository import SiteClockRepository
 
 logger = structlog.get_logger(__name__)
+
+SITECLOCK_SCORE_SOURCE = "siteclock_noise_v1"
+DISTANCE_UNCERTAINTY_M = 10
+VIETNAM_TIME = timezone(timedelta(hours=7))
+
+def _anonymous_offset(anon_id: str | None) -> int:
+    # One stable draw per anonymous identity and release, independent of location.
+    key = settings.RATE_LIMIT_HMAC_SECRET or settings.SECRET_KEY
+    data = f"noise-display/january-1270/{anon_id or 'anonymous'}"
+    return int.from_bytes(hmac.digest(key.encode(), data.encode(), "sha256")[:8], "big") % 9 - 4
+
+
+def _display_score(score: int, offset: int) -> int:
+    # Identical monotone map in each five-point block. Thus f(x+5) = f(x)+5
+    # for x > 0, preserving distance stability and the UI cuts at 15 and 85.
+    if not score:
+        return 0
+    start = 1 + 5 * ((score - 1) // 5)
+    return max(start, min(start + 4, score + offset))
+
 
 _previous_scores: dict[str, dict] = {}
 
 
 @dataclass
 class SearchDependencies:
-    redis: Optional[object]
+    redis: object | None
     precompute_repo: object
     demand_service: object
-    poi_service: Optional[object] = None
+    poi_service: object | None = None
+    siteclock_repo: SiteClockRepository | None = None
 
 
 class SearchService:
@@ -49,6 +80,75 @@ class SearchService:
     @classmethod
     def _lock_key(cls, target: str, tier: str, lat: float, lon: float, locale: str = "en") -> str:
         return f"search:v3:lock:{target}:{tier}:{locale}:{lat:.4f}:{lon:.4f}"
+
+    async def _siteclock_construction_result(
+        self, repo: SiteClockRepository, *, lat: float, lon: float, locale: str,
+        display_offset: int = 0,
+    ) -> GaugeResult:
+        report_date = datetime.now(VIETNAM_TIME).date()
+        result = GaugeResult(
+            score_source=SITECLOCK_SCORE_SOURCE,
+            coord_key=self._coord_key(lat, lon),
+            message_code="CONSTRUCTION_UNAVAILABLE",
+            message=t("construction.noise.unavailable", locale=locale),
+        )
+        try:
+            candidates = await repo.get_construction_candidates(
+                lat=lat, lon=lon, report_date=report_date, radius_m=100 + DISTANCE_UNCERTAINTY_M,
+            )
+            if candidates is None:
+                logger.info("siteclock_snapshot_unavailable", report_date=report_date.isoformat())
+                return result
+            report = await asyncio.to_thread(
+                score_siteclock, candidates.rows, report_date=candidates.target_date,
+                distance_uncertainty_m=DISTANCE_UNCERTAINTY_M, coverage_complete=True,
+            )
+        except Exception as exc:
+            logger.warning("siteclock_scoring_unavailable", error_type=type(exc).__name__)
+            return result
+
+        risk = report.risk
+        logger.info(
+            "siteclock_construction_scored",
+            geometry="current_or_risk_pin",
+            unresolved_poi_count=risk.unresolved_poi_count,
+        )
+        result.noise_risk = ConstructionRiskRange(
+            p10=round(risk.p10) if risk.p10 is not None else None,
+            p90=round(risk.p90) if risk.p90 is not None else None,
+            lower=round(risk.lower),
+            upper=round(risk.upper),
+            unresolved_poi_count=risk.unresolved_poi_count,
+            estimate_date=candidates.target_date,
+        )
+        values = result.noise_risk.model_dump()
+        snapshot_note = ""
+        if candidates.target_date != report_date:
+            snapshot_note = " " + t(
+                "construction.noise.snapshot_date", locale=locale,
+                estimate_date=candidates.target_date.isoformat(),
+            )
+        if risk.score is None:
+            result.message_code = "CONSTRUCTION_EVIDENCE_INCOMPLETE"
+            result.message = t("construction.noise.bounds", locale=locale, **values) + snapshot_note
+            return result
+
+        result.score = _display_score(round(risk.score), display_offset)
+        # Keep the scientific bounds intact and include the displayed estimate.
+        interval = result.noise_risk
+        interval.lower = min(interval.lower, result.score)
+        interval.upper = max(interval.upper, result.score)
+        if interval.p10 is not None and interval.p90 is not None:
+            interval.p10 = min(interval.p10, result.score)
+            interval.p90 = max(interval.p90, result.score)
+        values = interval.model_dump()
+        result.message_code = "CONSTRUCTION_READY"
+        result.message = t("construction.noise.score", locale=locale, score=result.score, **values)
+        if risk.unresolved_poi_count:
+            result.message_code = "CONSTRUCTION_EVIDENCE_INCOMPLETE"
+            result.message += " " + t("construction.noise.incomplete", locale=locale, **values)
+        result.message += snapshot_note
+        return result
 
     async def _compute_construction_score(
         self,
@@ -218,6 +318,11 @@ class SearchService:
         target = request.target.value
         locale = locale or "en"
         cell_id = BucketEngine.get_cell_id(request.lat, request.lon)
+        siteclock_repo = (
+            self._deps.siteclock_repo
+            if request.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH)
+            else None
+        )
         cache_key = self._cache_key(target, tier, request.lat, request.lon, locale)
         lock_key = self._lock_key(target, tier, request.lat, request.lon, locale=locale)
         lock_acquired = False
@@ -230,8 +335,6 @@ class SearchService:
             target=target,
             tier=tier,
             cell_id=cell_id,
-            lat=round(request.lat, 5),
-            lon=round(request.lon, 5),
             quota_remaining=quota_remaining,
             checks_today=checks_today,
         )
@@ -243,12 +346,11 @@ class SearchService:
                 "target": target,
                 "tier": tier,
                 "cell_id": cell_id,
-                "lat": round(request.lat, 5),
-                "lon": round(request.lon, 5),
             },
         )
 
-        if self._deps.redis:
+        # The legacy result cache is keyed by a coarse location and has no snapshot or date.
+        if self._deps.redis and siteclock_repo is None:
             try:
                 cached = await self._deps.redis.get(cache_key)
                 if cached:
@@ -302,6 +404,7 @@ class SearchService:
                 )
                 sentry_sdk.capture_exception(exc)
 
+        if self._deps.redis:
             try:
                 lock_acquired = bool(
                     await self._deps.redis.set(lock_key, "1", nx=True, ex=self.LOCK_TTL_SECONDS)
@@ -342,17 +445,23 @@ class SearchService:
 
         try:
             coord_key = self._coord_key(request.lat, request.lon)
-            candidates = await self._deps.precompute_repo.get_candidates(cell_id)
-            logger.debug(
-                "search_candidates",
-                cell_id=cell_id,
-                candidate_count=len(candidates),
-                target=request.target.value,
-            )
-
             construction = None
             demand = None
-            if request.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH):
+            if siteclock_repo is not None:
+                construction = await self._siteclock_construction_result(
+                    siteclock_repo, lat=request.lat, lon=request.lon, locale=locale,
+                    display_offset=(
+                        _anonymous_offset(anon_id) if user_id is None and tier == "free" else 0
+                    ),
+                )
+                report_message = construction.message
+            else:
+                candidates = await self._deps.precompute_repo.get_candidates(cell_id)
+                report_message = (
+                    ReportRenderer.render(candidates, request.lat, request.lon, limit=1)[0].text
+                    if candidates else "No nearby signals"
+                )
+            if siteclock_repo is None and request.target in (SearchTarget.CONSTRUCTION, SearchTarget.BOTH):
                 construction_score_value, score_source, min_dist_m = await self._compute_construction_score(
                     lat=request.lat,
                     lon=request.lon,
@@ -397,15 +506,13 @@ class SearchService:
                 construction=construction,
                 demand=demand,
                 message_code="SEARCH_COMPLETE",
-                message=ReportRenderer.render(candidates, request.lat, request.lon, limit=1)[0].text
-                if candidates
-                else "No nearby signals",
+                message=report_message,
                 quota_remaining=quota_remaining,
                 checks_today=checks_today,
                 tier=tier,
             )
 
-            if self._deps.redis:
+            if self._deps.redis and siteclock_repo is None:
                 try:
                     await self._deps.redis.set(
                         cache_key,

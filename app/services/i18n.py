@@ -3,6 +3,11 @@ from functools import lru_cache
 
 TRANSLATIONS = {
     "en": {
+        "construction.noise.snapshot_date": "Construction phase estimates dated {estimate_date}.",
+        "construction.noise.unavailable": "Construction noise risk is unavailable.",
+        "construction.noise.score": "Noise risk {score} (estimated range {p10}–{p90}).",
+        "construction.noise.incomplete": "Evidence is incomplete for {unresolved_poi_count} sites. The score could be as high as {upper}.",
+        "construction.noise.bounds": "Evidence is incomplete for {unresolved_poi_count} sites. Possible noise risk range {lower}–{upper}.",
         "demand_complete": "Demand analysis complete",
         "ui_language": "Could not change language. Please try again.",
         "ui_shared": "Share options opened.",
@@ -256,6 +261,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "This location is outside supported regions. Please use a location inside supported coverage areas."
     },
     "es": {
+        "construction.noise.snapshot_date": "Estimaciones de fase de obra del {estimate_date}.",
+        "construction.noise.unavailable": "La estimación del riesgo de ruido de obras no está disponible.",
+        "construction.noise.score": "Riesgo de ruido {score} (intervalo estimado de {p10} a {p90}).",
+        "construction.noise.incomplete": "Faltan datos sobre {unresolved_poi_count} obras. El riesgo podría llegar a {upper}.",
+        "construction.noise.bounds": "Faltan datos sobre {unresolved_poi_count} obras. El riesgo podría estar entre {lower} y {upper}.",
         "demand_complete": "Análisis de demanda completado",
         "ui_language": "No se pudo cambiar el idioma. Inténtalo de nuevo.",
         "ui_shared": "Se abrieron las opciones para compartir.",
@@ -509,6 +519,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "Esta ubicación está fuera de las regiones compatibles. Usa una ubicación dentro de las áreas de cobertura compatibles."
     },
     "ru": {
+        "construction.noise.snapshot_date": "Стадии строительства оценены на {estimate_date}.",
+        "construction.noise.unavailable": "Оценка риска строительного шума недоступна.",
+        "construction.noise.score": "Риск шума — {score} (оценочный диапазон {p10}–{p90}).",
+        "construction.noise.incomplete": "Данные неполны для {unresolved_poi_count} объектов. Риск может достигать {upper}.",
+        "construction.noise.bounds": "Данные неполны для {unresolved_poi_count} объектов. Возможный диапазон риска — {lower}–{upper}.",
         "demand_complete": "Анализ спроса завершён",
         "ui_language": "Не удалось изменить язык. Повторите попытку.",
         "ui_shared": "Открыто меню отправки.",
@@ -762,6 +777,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "Это местоположение находится вне поддерживаемых регионов. Используйте точку в пределах поддерживаемых зон покрытия."
     },
     "ko": {
+        "construction.noise.snapshot_date": "공사 단계 추정 기준일은 {estimate_date}입니다.",
+        "construction.noise.unavailable": "공사 소음 위험을 확인할 수 없습니다.",
+        "construction.noise.score": "소음 위험 점수 {score}점 (추정 범위 {p10}~{p90}점).",
+        "construction.noise.incomplete": "공사 현장 {unresolved_poi_count}곳의 정보가 부족합니다. 위험 점수는 최대 {upper}점일 수 있습니다.",
+        "construction.noise.bounds": "공사 현장 {unresolved_poi_count}곳의 정보가 부족합니다. 가능한 위험 점수 범위는 {lower}~{upper}점입니다.",
         "demand_complete": "수요 분석 완료",
         "ui_language": "언어를 변경할 수 없습니다. 다시 시도하세요.",
         "ui_shared": "공유 메뉴를 열었습니다.",
@@ -1015,6 +1035,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "이 위치는 지원 지역 밖에 있습니다. 지원되는 커버리지 지역 내 위치를 사용해 주세요."
     },
     "fr": {
+        "construction.noise.snapshot_date": "Phases de chantier estimées au {estimate_date}.",
+        "construction.noise.unavailable": "L’estimation du risque de bruit de chantier est indisponible.",
+        "construction.noise.score": "Risque de bruit de {score} (plage estimée de {p10} à {p90}).",
+        "construction.noise.incomplete": "Il manque des données pour {unresolved_poi_count} chantiers. Le risque pourrait atteindre {upper}.",
+        "construction.noise.bounds": "Il manque des données pour {unresolved_poi_count} chantiers. Le risque pourrait se situer entre {lower} et {upper}.",
         "demand_complete": "Analyse de la demande terminée",
         "ui_language": "Impossible de changer de langue. Réessayez.",
         "ui_shared": "Options de partage ouvertes.",
@@ -1268,6 +1293,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "Cet emplacement est en dehors des régions prises en charge. Veuillez utiliser un emplacement dans une zone couverte."
     },
     "de": {
+        "construction.noise.snapshot_date": "Bauphasen geschätzt zum {estimate_date}.",
+        "construction.noise.unavailable": "Das Risiko für Baulärm kann derzeit nicht ermittelt werden.",
+        "construction.noise.score": "Lärmrisiko {score} (geschätzter Bereich {p10}–{p90}).",
+        "construction.noise.incomplete": "Für {unresolved_poi_count} Baustellen fehlen Angaben. Das Risiko könnte bis zu {upper} betragen.",
+        "construction.noise.bounds": "Für {unresolved_poi_count} Baustellen fehlen Angaben. Möglicher Risikobereich {lower}–{upper}.",
         "demand_complete": "Nachfrageanalyse abgeschlossen",
         "ui_language": "Sprache konnte nicht geändert werden. Versuche es erneut.",
         "ui_shared": "Freigabemenü geöffnet.",
@@ -1521,6 +1551,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "Dieser Standort liegt außerhalb der unterstützten Regionen. Bitte verwenden Sie einen Standort innerhalb der unterstützten Abdeckung."
     },
     "zh": {
+        "construction.noise.snapshot_date": "施工阶段估算日期为 {estimate_date}。",
+        "construction.noise.unavailable": "暂时无法估算施工噪声风险。",
+        "construction.noise.score": "噪声风险为 {score}（估计范围为 {p10}–{p90}）。",
+        "construction.noise.incomplete": "有 {unresolved_poi_count} 处工地的资料不完整。风险可能高达 {upper}。",
+        "construction.noise.bounds": "有 {unresolved_poi_count} 处工地的资料不完整。风险可能在 {lower}–{upper} 之间。",
         "demand_complete": "需求分析完成",
         "ui_language": "无法切换语言，请重试。",
         "ui_shared": "已打开分享选项。",
@@ -1774,6 +1809,11 @@ TRANSLATIONS = {
         "error_location_not_supported": "该位置不在支持的区域内。请使用位于支持覆盖范围内的位置。"
     },
     "ja": {
+        "construction.noise.snapshot_date": "工事段階の推定基準日は {estimate_date} です。",
+        "construction.noise.unavailable": "工事騒音のリスクを推定できません。",
+        "construction.noise.score": "騒音リスクは {score}（推定範囲は {p10}～{p90}）です。",
+        "construction.noise.incomplete": "{unresolved_poi_count} 件の工事現場の情報が不足しています。リスクは最大 {upper} になる可能性があります。",
+        "construction.noise.bounds": "{unresolved_poi_count} 件の工事現場の情報が不足しています。考えられるリスクの範囲は {lower}～{upper} です。",
         "demand_complete": "需要分析が完了しました",
         "ui_language": "言語を変更できませんでした。もう一度お試しください。",
         "ui_shared": "共有メニューを開きました。",

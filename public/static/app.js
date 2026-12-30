@@ -425,6 +425,7 @@
     state.hero.constructionStatus = "idle";
     state.hero.demandStatus = "idle";
     setSearchState("idle");
+    $("constructionNeedle")?.removeAttribute("visibility");
     animateGauge($("constructionBand"), $("constructionNeedle"), 0);
     animateGauge($("demandBand"), $("demandNeedle"), 0);
     setText("constructionMessage", "");
@@ -837,6 +838,7 @@
     searchRequestInFlight = true;
     state.hero.searchRequestInFlight = true;
     state.hero.constructionStatus = "loading";
+    $("constructionNeedle")?.removeAttribute("visibility");
     $("constructionBand")?.style.setProperty("stroke-dashoffset", String(ARC_LENGTH));
     $("constructionNeedle")?.setAttribute("transform", `rotate(${MIN_ANGLE} ${PIVOT_X} ${PIVOT_Y})`);
     animateGauge($("constructionBand"), $("constructionNeedle"), 0);
@@ -888,9 +890,9 @@
       }
       setSearchState("request_success");
       logSearchEvent("search_request_succeeded", { attempt_id: attemptId, http_status: 200 });
-      const score = Number(result.score);
+      const score = result.score;
       if (Number.isFinite(score)) { const restored = Number(options.restoredScore);
-        const outcome = classifyConstructionOutcome(score);
+        const outcome = result.noise_risk?.unresolved_poi_count ? null : classifyConstructionOutcome(score);
         const shouldAnimate = !Number.isFinite(restored) || Math.abs(score - restored) > 2;
         const settleOutcomeAfterArrival = () => {
           setConstructionOutcomeState(outcome);
@@ -898,7 +900,11 @@
         if (shouldAnimate) animateGauge($("constructionBand"), $("constructionNeedle"), score, settleOutcomeAfterArrival);
         state.hero.constructionScore = score;
         if (!shouldAnimate) settleOutcomeAfterArrival();
-      } else { cancelConstructionResultEffect({ clearOutcome: true }); }
+      } else {
+        state.hero.constructionScore = null;
+        $("constructionNeedle")?.setAttribute("visibility", "hidden");
+        cancelConstructionResultEffect({ clearOutcome: true });
+      }
       state.hero.constructionStatus = "ready";
       setSearchState("render_result");
       setText("constructionMessage", result.message || document.body.dataset.labelReady || "Ready");

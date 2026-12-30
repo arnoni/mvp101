@@ -28,6 +28,7 @@ init_sentry(
 )
 
 from app.services.poi_service import POIService
+from app.services.siteclock_repository import DillDrillOwnerDecision, SiteClockRepository
 from app.logging import configure_logging
 from app.middleware.logging import LoggingMiddleware
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -188,6 +189,31 @@ async def lifespan(app: FastAPI):
              async def get_pois_by_names(self, names): return []
         app.state.poi_service = EmptyPOIService()
 
+    app.state.siteclock_repo = None
+    app.state.siteclock_engine = None
+    if settings.SITECLOCK_NOISE_DATABASE_URL or settings.SITECLOCK_NOISE_PINNED_SNAPSHOT_ID:
+        owner_decision = None
+        try:
+            if not settings.SITECLOCK_NOISE_DATABASE_URL:
+                raise ValueError("Missing pinned snapshot reader URL")
+            app.state.siteclock_engine = create_asyncpg_engine(
+                settings.SITECLOCK_NOISE_DATABASE_URL,
+                poolclass=NullPool,
+                pool_pre_ping=True,
+                hide_parameters=True,
+            )
+            if settings.SITECLOCK_NOISE_OWNER_DECISION is not None:
+                owner_decision = DillDrillOwnerDecision.from_markdown(
+                    settings.SITECLOCK_NOISE_OWNER_DECISION.get_secret_value()
+                )
+        except Exception as exc:
+            logger.error("siteclock_reader_init_failed", error_type=type(exc).__name__)
+        app.state.siteclock_repo = SiteClockRepository(
+            app.state.siteclock_engine,
+            pinned_snapshot_id=settings.SITECLOCK_NOISE_PINNED_SNAPSHOT_ID,
+            owner_decision=owner_decision,
+        )
+
     # 2. Initialize Redis & Quota Repository (REST client; stable in serverless)
     from app.services.quota_repository import QuotaRepository
     app.state.redis = None
@@ -235,17 +261,19 @@ async def lifespan(app: FastAPI):
     
     # Application shutdown
     logger.info("Application shutdown: Cleaning up resources.")
-    try:
-        db_engine = getattr(app.state, "db_engine", None)
-        if db_engine:
-            await db_engine.dispose()
-    except Exception as exc:
-        report_exception(
-            exc,
-            event="E_APP_SHUTDOWN_DB_DISPOSE_FAILED",
-            logger=logger,
-            event_code="E_APP_SHUTDOWN_DB_DISPOSE_FAILED",
-        )
+    for engine_name in ("db_engine", "siteclock_engine"):
+        try:
+            db_engine = getattr(app.state, engine_name, None)
+            if db_engine:
+                await db_engine.dispose()
+        except Exception as exc:
+            report_exception(
+                exc,
+                event="E_APP_SHUTDOWN_DB_DISPOSE_FAILED",
+                logger=logger,
+                event_code="E_APP_SHUTDOWN_DB_DISPOSE_FAILED",
+                engine_name=engine_name,
+            )
     try:
         redis_cli = getattr(app.state, "redis", None)
         if redis_cli:

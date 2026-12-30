@@ -1,3 +1,4 @@
+from datetime import date
 from enum import Enum
 from typing import Optional
 
@@ -28,6 +29,17 @@ class SearchRequest(BaseModel):
         return self
 
 
+class ConstructionRiskRange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    p10: int | None = None
+    p90: int | None = None
+    lower: int
+    upper: int
+    unresolved_poi_count: int
+    estimate_date: date
+
+
 class GaugeResult(BaseModel):
     score: Optional[int] = None
     score_source: Optional[str] = None
@@ -35,6 +47,7 @@ class GaugeResult(BaseModel):
     message_code: Optional[str] = None
     message: Optional[str] = None
     cached: bool = False
+    noise_risk: ConstructionRiskRange | None = None
 
 
 class QuotaMeta(BaseModel):
