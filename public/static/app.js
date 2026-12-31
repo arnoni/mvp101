@@ -1049,11 +1049,6 @@
     const form = event.currentTarget;
     const fields = new FormData(form);
     const interests = fields.getAll("interests");
-    if (!interests.length) {
-      setText("waitlistError", waitlistCopy.labelChooseError);
-      form.querySelector("[name=interests]").focus();
-      return;
-    }
     setText("waitlistError", "");
     const controller = new AbortController();
     waitlistRequest = controller;

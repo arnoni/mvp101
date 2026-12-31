@@ -21,8 +21,8 @@ class WaitlistRequest(BaseModel):
     email: Annotated[EmailStr, Field(max_length=254)]
     interests: Annotated[
         set[Literal["quiet_nearby", "newly_built_property", "high_demand_nearby"]],
-        Field(min_length=1, max_length=3),
-    ]
+        Field(max_length=3),
+    ] = Field(default_factory=set)
     consent: Literal[True]
     turnstile_token: Annotated[str, Field(min_length=1, max_length=2048)]
 

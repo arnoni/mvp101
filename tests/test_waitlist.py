@@ -11,6 +11,8 @@ from app.main import app
     ["quiet_nearby", "newly_built_property"],
     ["high_demand_nearby"],
     ["quiet_nearby", "newly_built_property", "high_demand_nearby"],
+    [],
+    None,
 ])
 def test_waitlist_requires_consent_and_fresh_verification(monkeypatch, interests):
     engine = object()
@@ -26,17 +28,19 @@ def test_waitlist_requires_consent_and_fresh_verification(monkeypatch, interests
     client = TestClient(app)
     payload = {
         "email": "Visitor@example.com",
-        "interests": interests,
         "consent": True,
         "turnstile_token": "test-token",
     }
+    if interests is not None:
+        payload["interests"] = interests
 
     invalid = client.post("/api/waitlist", json={**payload, "consent": False})
     assert invalid.status_code == 422
     assert payload["email"] not in invalid.text
     assert payload["turnstile_token"] not in invalid.text
     assert client.post("/api/waitlist", json={**payload, "phone": "123"}).status_code == 422
-    assert client.post("/api/waitlist", json={**payload, "interests": []}).status_code == 422
+    assert client.post("/api/waitlist", json={**payload, "email": ""}).status_code == 422
+    assert client.post("/api/waitlist", json={**payload, "interests": ["unknown"]}).status_code == 422
     verify.assert_not_awaited()
 
     denied = client.post("/api/waitlist", json=payload)
@@ -51,7 +55,7 @@ def test_waitlist_requires_consent_and_fresh_verification(monkeypatch, interests
     save.assert_awaited_once_with(
         engine,
         email="visitor@example.com",
-        quiet_nearby="quiet_nearby" in interests,
-        newly_built_property="newly_built_property" in interests,
-        high_demand_nearby="high_demand_nearby" in interests,
+        quiet_nearby="quiet_nearby" in (interests or ()),
+        newly_built_property="newly_built_property" in (interests or ()),
+        high_demand_nearby="high_demand_nearby" in (interests or ()),
     )

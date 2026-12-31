@@ -722,7 +722,7 @@
           </p>
           <form class="modal-stack premium-waitlist-form" id="premiumWaitlistForm"
             data-label-submit="{{ t.waitlist_submit }}" data-label-joining="{{ t.waitlist_joining }}"
-            data-label-choose-error="{{ t.waitlist_choose_error }}" data-label-security-error="{{ t.waitlist_security_error }}"
+            data-label-security-error="{{ t.waitlist_security_error }}"
             data-label-security-unavailable="{{ t.waitlist_security_unavailable }}" data-label-save-error="{{ t.waitlist_save_error }}"
             method="post" action="/api/waitlist">
             <fieldset class="waitlist-interests" aria-describedby="waitlistInterestsHint">
@@ -1016,7 +1016,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.16-waitlist"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.17-waitlist"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

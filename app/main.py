@@ -585,7 +585,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     if request.url.path == "/api/waitlist":
         return JSONResponse(
             status_code=422,
-            content={"detail": "Enter a valid email, select an interest, and confirm consent."},
+            content={"detail": "Enter a valid email and confirm consent."},
         )
     error_id = str(uuid.uuid4())
     logger.warning(
