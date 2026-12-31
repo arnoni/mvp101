@@ -66,6 +66,33 @@ def test_success_increments_success_quota_once(monkeypatch):
     assert int(fake.store[success_keys[0]]) == 1
 
 
+def test_analytics_failure_after_save_still_confirms_report(monkeypatch):
+    fake = FakeRedis()
+    app.state.redis = fake
+
+    async def _valid_turnstile(*_args, **_kwargs):
+        return True
+
+    async def _saved_report(*_args, **_kwargs):
+        return {"ok": True, "report_id": "rpt_saved", "duplicate": False}
+
+    def _failed_analytics(*_args, **_kwargs):
+        raise RuntimeError("analytics unavailable")
+
+    monkeypatch.setattr("app.api.routes.verify_turnstile", _valid_turnstile)
+    monkeypatch.setattr("app.api.routes.ugc_report_submit", _saved_report)
+    monkeypatch.setattr("app.api.routes.capture", _failed_analytics)
+    monkeypatch.setattr("app.api.routes._flush_posthog", _failed_analytics)
+    with TestClient(app) as client:
+        response = client.post("/api/user-reports", json=_payload("valid"))
+
+    assert response.status_code == 200
+    assert response.json()["report_id"] == "rpt_saved"
+    success_keys = [key for key in fake.store if key.startswith("quota:user_reports:successful:")]
+    assert len(success_keys) == 1
+    assert int(fake.store[success_keys[0]]) == 1
+
+
 def test_turnstile_failure_does_not_increment_success_quota(monkeypatch):
     fake = FakeRedis()
     app.state.redis = fake

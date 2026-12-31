@@ -1820,19 +1820,26 @@ async def user_report_submit(
         )
         
         user_id = getattr(request.state, "identity_id", "anonymous")
-        capture(
-            user_id,
-            "user_report_submitted",
-            {
-                "report_type": data.report_type,
-                "is_nearby_now": data.is_nearby_now,
-                "has_notes": bool(note_stripped),
-                "location_source": data.location_source,
-                "source": "submit_report_modal",
-                "duplicate": result.get("duplicate", False)
-            }
-        )
-        _flush_posthog()
+        try:
+            capture(
+                user_id,
+                "user_report_submitted",
+                {
+                    "report_type": data.report_type,
+                    "is_nearby_now": data.is_nearby_now,
+                    "has_notes": bool(note_stripped),
+                    "location_source": data.location_source,
+                    "source": "submit_report_modal",
+                    "duplicate": result.get("duplicate", False)
+                }
+            )
+            _flush_posthog()
+        except Exception as analytics_exc:
+            logger.warning(
+                "user_report_analytics_failed_after_save",
+                request_id=request_id,
+                error_type=type(analytics_exc).__name__,
+            )
             
         status = "duplicate_report" if result.get("duplicate", False) else "report_created"
         translations = get_translations(request.cookies.get("dd_lang") or "en")
@@ -1880,7 +1887,14 @@ async def user_report_submit(
             ).model_dump() | {"error_id": error_id}
         )
     finally:
-        _flush_posthog()
+        try:
+            _flush_posthog()
+        except Exception as analytics_exc:
+            logger.warning(
+                "user_report_analytics_flush_failed",
+                request_id=request_id,
+                error_type=type(analytics_exc).__name__,
+            )
 
 
 @router.post("/language")
