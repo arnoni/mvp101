@@ -44,7 +44,6 @@
   const state = { coords: { lat: null, lng: null, valid: false, key: null },
     input: { kind: "empty", original: "", preview: "", error: "", touched: false },
     hero: { constructionStatus: "idle", demandStatus: "idle", constructionScore: null, demandScore: null, searchState: "idle", searchRequestInFlight: false, searchAttemptId: 0 },
-    unlock: { plan: "sim_1_day", email: "", step: 1, uiSurface: null, cooldownUntil: 0, submitting: false, resendSubmitting: false },
     report: { type: "active", note: "", locationRaw: "", locationParsed: null, locationError: null, locationSource: "manual_input", locationSourceLocked: false, uiState: "idle", quotaBlocked: false, submitAttemptId: 0, autoCloseTimer: null },
     modals: { active: null } };
   state.report.extraTypes = [];
@@ -75,9 +74,6 @@
   let verificationRequiredRetries = 0;
   let parseAbortController = null;
   let reportParseAbortController = null;
-  let _checkoutOpSeq = 0;
-  let _resendOpSeq = 0;
-  let resendTimer = null;
   let constructionEffectTimer = null;
   let constructionEffectAnimation = null;
   let constructionEffectAttemptId = null;
@@ -332,12 +328,6 @@
       logClientException("frontend_unhandled_rejection", event.reason || "Unhandled promise rejection");
     });
   }
-  function safeLogJoinResearchException(eventName, err, extra = {}) {
-    try { if (typeof window.logJoinResearchException === "function") {
-        window.logJoinResearchException(eventName, err, extra);
-        return; }
-      logClientException(eventName, err, extra);
-    } catch (logErr) { logClientException("join_research_exception_logger_failed", logErr, { eventName }); } }
   function captureEvent(name, props = {}) {
     try { const payload = { ...(props || {}) };
       const distinctId = window.posthog?.get_distinct_id?.();
@@ -345,17 +335,6 @@
       window.posthog?.capture?.(name, payload);
       window.posthog?.flush?.();
     } catch (err) { logClientException("capture_event_failed", err, { name }); } }
-  async function logFlowEvent(eventName, payload = {}) { try {
-      await fetch("/api/telemetry/client-event", { method: "POST",
-        headers: { "Content-Type": "application/json" },
-        keepalive: true,
-        body: JSON.stringify({ flow_type: "research_access",
-          surface: "demand_level_page",
-          modal_name: "join_research_access_modal",
-          event: eventName,
-          ...(payload || {})
-        }) });
-    } catch (err) { logClientException("client_flow_event_failed", err, { eventName }); } }
   function normalizeKey(k) {
     if (k === null || k === undefined || k === "") return null;
     const parts = String(k).split(",").map((part) => Number.parseFloat(part));
@@ -612,10 +591,6 @@
     onExpire: () => onTurnstileExpired(),
     onError: (code, meta) => onTurnstileError(code, meta),
     onReset: () => setHeroTurnstileToken(null) });
-  const unlockTurnstile = TurnstileManager("unlock-turnstile-widget", { statusElId: "unlockTurnstileStatusMsg",
-    onToken: () => syncResendButtonState(),
-    onExpire: () => syncResendButtonState(),
-    onError: () => syncResendButtonState() });
   const reportTurnstile = TurnstileManager("report-turnstile-widget", { onToken: () => setText("reportError", ""),
     onExpire: () => {},
     onError: () => setText("reportError", VERIFY_TIMEOUT_TEXT) });
@@ -627,12 +602,6 @@
     if (demandBtn) {
       demandBtn.textContent = locked ? (demandBtn.dataset.labelUnlock || document.body.dataset.labelUnlock || "Unlock") : (demandBtn.dataset.labelGo || document.body.dataset.labelGo || "GO");
       demandBtn.classList.toggle("unlock-styled", locked); }
-    const supportBtn = $("supportBtn");
-    if (supportBtn) {
-      supportBtn.textContent = locked ? (supportBtn.dataset.labelUnlock || "Unlock") : (supportBtn.dataset.labelActive || document.body.dataset.labelActive || "Available");
-      supportBtn.classList.toggle("active", !locked);
-      supportBtn.disabled = !locked;
-      supportBtn.setAttribute("aria-disabled", locked ? "false" : "true"); }
     const tierLabel = getTierDisplayLabel(access.tier);
     setText("userMenuBtn", tierLabel);
     const tierBadge = $("userTierBadge");
@@ -932,7 +901,7 @@
   async function fetchDemand() { const access = AccessState.get();
     cancelConstructionResultEffect();
     if (searchRequestInFlight || state.hero.searchRequestInFlight) return null;
-    if (!access.demandAllowed || access.tier === "free") { openJoinResearchModal("demand_level_page");
+    if (!access.demandAllowed || access.tier === "free") { openModal("premiumWaitlistLayer");
       return null; }
     if (!state.coords.valid) return null;
     const demandAttemptId = ++state.hero.searchAttemptId;
@@ -1003,9 +972,9 @@
       if (state.hero.demandStatus === "loading") state.hero.demandStatus = "idle";
       updateButtons(); } }
   // ── 7. Modal system: openModal, closeModal, hooks map
-  const hooks = { supportModalLayer: {
-      onOpen: () => unlockTurnstile.init(),
-      onClose: () => { logFlowEvent("join_research_access_modal_closed", { action: "close_join_research_modal", status: "closed", ui_surface: state.unlock.uiSurface, step: `purchaseStep${state.unlock.step}` }); unlockTurnstile.destroy(); resetSupportModal(); } },
+  const hooks = { premiumWaitlistLayer: {
+      onOpen: () => waitlistTurnstile.init(),
+      onClose: resetWaitlistModal },
     reportModalLayer: { onOpen: () => reportTurnstile.init(),
       onClose: () => { reportTurnstile.destroy(); resetReportModal(); } } };
   function shouldUseDialogOpen(el) {
@@ -1039,177 +1008,83 @@
       hooks[id]?.onClose?.(options);
       if (!options.silent) el.dispatchEvent(new CustomEvent("modal:close", { detail: options }));
     } catch (err) { logClientException("modal_close_failed", err, { id }); } }
-  // ── 8. Premium access
-  function openJoinResearchModal(surface = "hero_unlock_button") {
-    state.unlock.uiSurface = surface;
-    try { resetSupportModal({ keepSurface: true }); } catch (err) { safeLogJoinResearchException("join_research_modal_reset_failed", err, { surface }); }
-    openModal("supportModalLayer", { surface });
-    logFlowEvent("join_research_access_modal_opened", { action: "open_join_research_modal", status: "opened", ui_surface: surface, step: "purchaseStep1" }); }
-  function showSupportStep(step) {
-    state.unlock.step = step;
-    [1, 2, 3].forEach((n) => setHidden(`purchaseStep${n}`, n !== step));
-    syncResendButtonState(); }
-  function resetSupportModal(options = {}) {
-    state.unlock.plan = "sim_1_day";
-    state.unlock.email = "";
-    state.unlock.step = 1;
-    state.unlock.submitting = false;
-    state.unlock.resendSubmitting = false;
-    if (!options.keepSurface) state.unlock.uiSurface = null;
-    window.clearInterval(resendTimer);
-    resendTimer = null;
-    state.unlock.cooldownUntil = 0;
-    _checkoutOpSeq += 1;
-    _resendOpSeq += 1;
-    showSupportStep(1);
-    const emailEl = $("purchaseEmail");
-    if (emailEl) emailEl.value = "";
-    setText("purchaseEmailError", "");
-    setText("purchaseRedirectError", "");
-    setText("resendMessage", "");
-    const proceedText = $("proceedToPaymentBtn")?.querySelector(".btn-text");
-    if (proceedText) proceedText.textContent = document.body.dataset.labelJoinResearchCta || "Send Access Link ➔";
-    setButtonLoading($("proceedToPaymentBtn"), false);
-    $("planGrid")?.querySelectorAll("[data-plan]").forEach((card) => { const active = card.dataset.plan === "sim_1_day";
-      card.classList.toggle("active", active);
-      card.setAttribute("aria-checked", active ? "true" : "false"); });
-    syncResendButtonState(); }
-  function isCurrentOperation(type, id) {
-    return type === "checkout" ? id === _checkoutOpSeq : id === _resendOpSeq; }
-  function validEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim()); }
-  function syncResendButtonState() {
-    const btn = $("resendLinkBtn");
-    if (!btn) return;
-    const email = normalizeInput($("purchaseEmail")?.value || state.unlock.email);
-    const cooldownMs = Math.max(0, state.unlock.cooldownUntil - Date.now());
-    const cooldownActive = cooldownMs > 0;
-    btn.disabled = !email || !unlockTurnstile.getToken() || cooldownActive || state.unlock.resendSubmitting;
-    if (cooldownActive) btn.textContent = `${copy.resendLink || "Resend Access Link"} (${Math.ceil(cooldownMs / 1000)}s)`;
-    else btn.textContent = copy.resendLink || "Resend Access Link";
-    const hint = $("resendTurnstileHint");
-    if (hint) {
-      const hasToken = Boolean(unlockTurnstile.getToken());
-      hint.textContent = hasToken
-        ? (copy.verificationVerified || "Security check complete.")
-        : (copy.completeSecurityResend || "Complete a fresh security check to enable resend.");
-    } }
-  function startResendCooldown() {
-    state.unlock.cooldownUntil = Date.now() + 180000;
-    window.clearInterval(resendTimer);
-    resendTimer = window.setInterval(() => { syncResendButtonState();
-      if (Date.now() >= state.unlock.cooldownUntil) { window.clearInterval(resendTimer);
-        resendTimer = null; }
-    }, 1000);
-    syncResendButtonState(); }
-  function saveResumeStateBeforeMagicLink() {
-    try { if (!state.coords.valid) return;
-      localStorage.setItem("dd_resume_state", JSON.stringify({ lat: state.coords.lat,
-        lng: state.coords.lng,
-        text: $("locationInput")?.value || "",
-        constructionScore: state.hero.constructionScore,
-        constructionMessage: $("constructionMessage")?.textContent || ""
-      }));
-    } catch (err) { logClientException("resume_state_save_failed", err); } }
-  async function submitMagicLink(event) { event?.preventDefault?.();
-    const btn = $("proceedToPaymentBtn");
-    const email = normalizeInput($("purchaseEmail")?.value || "");
-    const token = unlockTurnstile.getToken();
-    setText("purchaseEmailError", "");
-    if (!validEmail(email)) { setText("purchaseEmailError", document.body.dataset.labelEmailInvalid || "Please enter a valid email address."); return; }
-    if (!token) { setText("purchaseEmailError", document.body.dataset.labelSecurityCheckRequired || "Please complete the security check."); return; }
-    const opId = ++_checkoutOpSeq;
-    state.unlock.email = email;
-    state.unlock.submitting = true;
-    setButtonLoading(btn, true);
-    logFlowEvent("join_research_access_email_submit_started", { action: "submit_email", status: "started", ui_surface: state.unlock.uiSurface, step: "purchaseStep1" });
-    saveResumeStateBeforeMagicLink();
-    try { const plan = 'sim_1_day';
-      // apiPost wraps successful responses as { ok, status, data, response }.
-      const { data } = await apiPost("/api/billing/unlock-intent", {
-            email,
-            plan,
-            turnstile_token: token,
-            ui_surface: state.unlock.uiSurface || "hero_unlock_button"
-          });
-      if (!isCurrentOperation("checkout", opId)) return;
-      if (data?.intent_id) {
-        sessionStorage.setItem("last_payment_intent_id", data.intent_id);
+  let waitlistRequest = null;
+  const waitlistCopy = $("premiumWaitlistForm")?.dataset;
+  const waitlistTurnstile = TurnstileManager("waitlistTurnstileWidget", {
+    statusElId: "waitlistTurnstileStatus",
+    onToken: syncWaitlistButton,
+    onReset: syncWaitlistButton,
+    onExpire: () => {
+      waitlistTurnstile.reset();
+      syncWaitlistButton();
+    },
+    onError: () => {
+      setText("waitlistTurnstileStatus", waitlistCopy?.labelSecurityUnavailable);
+      syncWaitlistButton();
+    },
+  });
+
+  function syncWaitlistButton() {
+    const button = $("waitlistSubmit");
+    if (!button) return;
+    button.disabled = Boolean(waitlistRequest) || !waitlistTurnstile.getToken();
+    button.textContent = waitlistRequest ? waitlistCopy.labelJoining : waitlistCopy.labelSubmit;
+  }
+
+  function resetWaitlistModal() {
+    waitlistRequest?.abort();
+    waitlistRequest = null;
+    waitlistTurnstile.destroy();
+    const form = $("premiumWaitlistForm");
+    form.reset();
+    form.classList.remove("hidden");
+    $("waitlistSuccess").classList.add("hidden");
+    setText("waitlistError", "");
+  }
+
+  async function submitWaitlist(event) {
+    event.preventDefault();
+    const token = waitlistTurnstile.getToken();
+    if (waitlistRequest || !token) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const interests = fields.getAll("interests");
+    if (!interests.length) {
+      setText("waitlistError", waitlistCopy.labelChooseError);
+      form.querySelector("[name=interests]").focus();
+      return;
+    }
+    setText("waitlistError", "");
+    const controller = new AbortController();
+    waitlistRequest = controller;
+    syncWaitlistButton();
+    try {
+      await apiPost("/api/waitlist", {
+        email: fields.get("email"),
+        interests,
+        consent: fields.has("consent"),
+        turnstile_token: token,
+      }, { signal: controller.signal });
+      if (waitlistRequest !== controller) return;
+      waitlistTurnstile.destroy();
+      form.reset();
+      form.classList.add("hidden");
+      $("waitlistSuccess").classList.remove("hidden");
+      $("waitlistSuccessTitle").focus();
+    } catch (error) {
+      if (waitlistRequest !== controller) return;
+      setText("waitlistError", error.status === 403
+        ? waitlistCopy.labelSecurityError
+        : waitlistCopy.labelSaveError);
+      waitlistTurnstile.reset();
+    } finally {
+      if (waitlistRequest === controller) {
+        waitlistRequest = null;
+        syncWaitlistButton();
       }
-      // UnlockIntentResponse.ok is serialized by app/schemas/billing.py.
-      if (data?.ok !== true || data?.status !== "magic_link_sent") {
-        const deliveryError = new Error(data?.message || "Magic link delivery failed.");
-        deliveryError.errorCode = data?.error || data?.status || "MAGIC_LINK_DELIVERY_FAILED";
-        deliveryError.status = 502;
-        throw deliveryError;
-      }
-      logFlowEvent("join_research_access_magic_link_succeeded", { action: "request_magic_link", status: "succeeded", ui_surface: state.unlock.uiSurface, step: "purchaseStep3" });
-      setText("resendMessage", copy.uiSent.replace("{email}", () => email));
-      showSupportStep(3);
-    } catch (err) { if (!isCurrentOperation("checkout", opId)) return;
-      unlockTurnstile.reset();
-      await unlockTurnstile.init();
-      setText("purchaseEmailError", copy.uiPremium || "Premium registration is temporarily unavailable. Please try again.");
-      logFlowEvent("join_research_access_magic_link_failed", { action: "request_magic_link", status: "failed", error_code: err.errorCode, error_message: err.message, ui_surface: state.unlock.uiSurface, step: "purchaseStep1" });
-      console.error(JSON.stringify({
-        level: "error",
-        event: "join_research_magic_link_failed",
-        error_code: err.errorCode || null,
-        http_status: err.status || null,
-        ui_surface: state.unlock.uiSurface
-      }));
-      safeLogJoinResearchException("join_research_access_flow_failed", err, {
-        email,
-        error_code: err.errorCode || null,
-        http_status: err.status || null,
-        ui_surface: state.unlock.uiSurface
-      });
-      try {
-        window.posthog?.capture?.("join_research_magic_link_failed", {
-          error_code: err.errorCode || null,
-          http_status: err.status || null,
-          ui_surface: state.unlock.uiSurface
-        });
-        window.posthog?.flush?.();
-      } catch (_) {}
-    } finally { if (isCurrentOperation("checkout", opId)) {
-        state.unlock.submitting = false;
-        setButtonLoading(btn, false);
-        syncResendButtonState(); } } }
-  async function resendMagicLink(event) { event?.preventDefault?.();
-    const email = normalizeInput($("purchaseEmail")?.value || state.unlock.email);
-    const token = unlockTurnstile.getToken();
-    if (!validEmail(email)) { setText("purchaseEmailError", document.body.dataset.labelResendEnterEmail || "Enter your email above, then click Resend."); return; }
-    if (!token) { setText("purchaseEmailError", document.body.dataset.labelResendFreshSecurity || "Please complete a fresh security check before resend."); return; }
-    const opId = ++_resendOpSeq;
-    state.unlock.resendSubmitting = true;
-    syncResendButtonState();
-    try { await apiPost("/api/auth/magic-link", { email, turnstile_token: token });
-      if (!isCurrentOperation("resend", opId)) return;
-      state.unlock.email = email;
-      startResendCooldown();
-      showSupportStep(3);
-      setText("resendMessage", copy.uiResent.replace("{email}", () => email));
-      logFlowEvent("join_research_access_resend_succeeded", { action: "resend_magic_link", status: "succeeded", ui_surface: state.unlock.uiSurface, step: "purchaseStep3" });
-    } catch (err) { if (!isCurrentOperation("resend", opId)) return;
-      unlockTurnstile.reset();
-      await unlockTurnstile.init();
-      setText("purchaseEmailError", copy.uiResend || "Could not resend right now. Please try again.");
-      logFlowEvent("join_research_access_resend_failed", { action: "resend_magic_link", status: "failed", error_code: err.errorCode, error_message: err.message, ui_surface: state.unlock.uiSurface, step: "purchaseStep1" });
-      console.error(JSON.stringify({
-        level: "error",
-        event: "join_research_resend_failed",
-        error_code: err.errorCode || null,
-        http_status: err.status || null,
-        ui_surface: state.unlock.uiSurface
-      }));
-      logClientException("join_research_resend_failed", err, {
-        error_code: err.errorCode || null,
-        ui_surface: state.unlock.uiSurface
-      });
-    } finally { if (isCurrentOperation("resend", opId)) {
-        state.unlock.resendSubmitting = false;
-        syncResendButtonState(); } } }
+    }
+  }
+
   // ── 9. Modal: Report
   let reportFix = null;
   let cancelReportWatch = null;
@@ -1544,8 +1419,8 @@
   function handleMagicErrorLanding(params) {
     const error = params.get("error");
     if (!error) return false;
-    if (error === "invalid_link") { setText("coordError", copy.uiInvalid || "This access link didn’t work. Request a new one under Explore Premium.");
-    } else if (error === "system_error") { setText("coordError", copy.uiActivation || "Something went wrong activating your access. Please try the link again or request a new one.");
+    if (error === "invalid_link") { setText("coordError", copy.uiInvalid || "This access link is invalid or expired.");
+    } else if (error === "system_error") { setText("coordError", copy.uiActivation || "Something went wrong activating your access. Please try the link again.");
       const errorCode = params.get("code");
       console.error(JSON.stringify({
         level: "error",
@@ -1612,7 +1487,7 @@
     document.addEventListener("click", (event) => { const closeBtn = event.target.closest?.("[data-close]");
       if (closeBtn) { event.preventDefault();
         closeModal(closeBtn.dataset.close); } });
-    ["supportModalLayer", "reportModalLayer", "shareModalLayer", "userModalLayer", "aboutModalLayer", "langModalLayer"].forEach((id) => { const el = $(id);
+    ["premiumWaitlistLayer", "reportModalLayer", "shareModalLayer", "userModalLayer", "aboutModalLayer", "langModalLayer"].forEach((id) => { const el = $(id);
       el?.addEventListener("cancel", (event) => { event.preventDefault(); closeModal(id); });
       el?.addEventListener("click", (event) => { if (event.target === el) closeModal(id); }); });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") cancelConstructionResultEffect(); });
@@ -1788,8 +1663,9 @@
     $("mainActionBtn")?.addEventListener("click", (event) => { event.preventDefault(); fetchConstruction({ trigger: "main_button_click" }); });
     $("constructionGoBtn")?.addEventListener("click", (event) => { event.preventDefault(); fetchConstruction({ trigger: "construction_button_click" }); });
     $("demandGoBtn")?.addEventListener("click", (event) => { event.preventDefault(); fetchDemand(); });
-    $("supportBtn")?.addEventListener("click", (event) => { event.preventDefault(); if (!AccessState.get().demandAllowed) openJoinResearchModal("hero_unlock_button"); });
-    $("userUpgradeBtn")?.addEventListener("click", (event) => { event.preventDefault(); openJoinResearchModal("user_access_modal"); });
+    $("explorePremiumBtn")?.addEventListener("click", () => openModal("premiumWaitlistLayer"));
+    $("userUpgradeBtn")?.addEventListener("click", () => openModal("premiumWaitlistLayer"));
+    $("premiumWaitlistForm")?.addEventListener("submit", submitWaitlist);
     $("userMenuBtn")?.addEventListener("click", openUserModal);
     $("userMenuBtn")?.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openUserModal(); } });
     $("reportBtn")?.addEventListener("click", (event) => {
@@ -1810,19 +1686,6 @@
     });
     $("aboutBtn")?.addEventListener("click", (event) => { event.preventDefault(); openAboutModal(); });
     $("langOpenBtn")?.addEventListener("click", (event) => { event.preventDefault(); openModal("langModalLayer"); });
-    $("proceedToPaymentBtn")?.addEventListener("click", submitMagicLink);
-    $("resendLinkBtn")?.addEventListener("click", resendMagicLink);
-    $("cancelPaymentBtn")?.addEventListener("click", (event) => { event.preventDefault(); closeModal("supportModalLayer"); });
-    $("purchaseEmail")?.addEventListener("input", () => { state.unlock.email = normalizeInput($("purchaseEmail")?.value || ""); syncResendButtonState(); });
-    $("planGrid")?.addEventListener("click", (event) => { const card = event.target.closest?.("[data-plan]");
-      if (!card) return;
-      if (card.disabled || card.classList.contains("plan-card-disabled")) {
-        logFlowEvent("disabled_access_level_clicked", { action: "disabled_access_level_clicked", status: "blocked", ui_surface: state.unlock.uiSurface, step: "purchaseStep1", error_code: "disabled_not_available_in_simulated_flow", error_message: "72_hour_preview" });
-        return; }
-      state.unlock.plan = card.dataset.plan || "sim_1_day";
-      $("planGrid")?.querySelectorAll("[data-plan]").forEach((el) => { const active = el === card;
-        el.classList.toggle("active", active);
-        el.setAttribute("aria-checked", active ? "true" : "false"); }); });
     $("reportNearbyNow")?.addEventListener("change", requestReportFix);
     $("reportModalLayer")?.addEventListener("close", (event) => {
       if (!event.target.open) clearReportFix();
@@ -1903,7 +1766,7 @@
     }
     syncAccessUI();
     updateButtons();
-    window.App = { AccessState, state, openModal, closeModal, openJoinResearchModal, fetchConstruction, fetchDemand, parseHeroLocation, heroTurnstile, unlockTurnstile, reportTurnstile, notify, captureEvent, logFlowEvent, logClientException, cancelConstructionResultEffect }; }
+    window.App = { AccessState, state, openModal, closeModal, fetchConstruction, fetchDemand, parseHeroLocation, heroTurnstile, reportTurnstile, notify, captureEvent, logClientException, cancelConstructionResultEffect }; }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
   else init();
 })();

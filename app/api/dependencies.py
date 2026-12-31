@@ -2,7 +2,15 @@
 from fastapi import Request, HTTPException, status, Depends
 from typing import Optional
 from app.services.entitlement_service import TierStatus
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.sql import Select
+
+
+async def get_waitlist_engine(request: Request) -> AsyncEngine:
+    engine = getattr(request.app.state, "db_engine", None)
+    if engine is None:
+        raise HTTPException(503, "Waitlist is temporarily unavailable.")
+    return engine
 
 
 def scope_to_user(stmt: Select, *, model_user_id_column, current_user_id) -> Select:

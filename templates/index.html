@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="/dilldrill_new_logo_2026.png">
   <link rel="apple-touch-icon" href="/dilldrill_new_logo_2026.png">
   <link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css?v=1.2.19-signal-2027">
+  <link rel="stylesheet" href="/static/app.css?v=1.2.20-waitlist">
   
   <script nonce="{{ csp_nonce }}">
     window.__ddTrustedTypesPolicy = null;
@@ -104,11 +104,7 @@
   data-label-report-min-chars="{{ t.get('report_min_chars', 'Report must be at least 10 characters.') }}"
   data-label-share-open-failed="{{ t.get('share_open_failed', 'Could not open sharing options.') }}"
   data-label-copy-failed-manual="{{ t.get('copy_failed_manual', 'Could not copy. Please copy manually.') }}"
-  data-label-email-invalid="{{ t.get('email_invalid', 'Please enter a valid email address.') }}"
   data-label-security-check-required="{{ t.get('security_check_required', 'Please complete the security check.') }}"
-  data-label-join-research-cta="{{ t['join_research_cta'] }}"
-  data-label-resend-enter-email="{{ t.get('resend_enter_email', 'Enter your email above, then click Resend.') }}"
-  data-label-resend-fresh-security="{{ t.get('resend_fresh_security', 'Please complete a fresh security check before resend.') }}"
   data-label-error-short-url-blocked="{{ t.get('error_short_url_blocked', 'We couldn’t open this short link. Please paste the full Google Maps link or enter coordinates.') }}"
   data-label-error-location-not-supported="{{ t.get('error_location_not_supported', 'This location is outside supported regions. Please use a location inside supported coverage areas.') }}"
   data-turnstile-sitekey="{{ turnstile_site_key }}"
@@ -373,15 +369,9 @@
       </div>
     </div>
 
-    <div class="hinted-action join-action">
-      <button class="primary-btn{% if demand_allowed %} active{% endif %}" id="supportBtn" type="button"
-              {% if demand_allowed %}disabled aria-disabled="true"{% endif %}
-              data-label-active="{{ t.get('available', 'Available') }}" data-label-unlock="{{ t.get('unlock', 'Explore Premium') }}">
-        {{ t.get('available', 'Available') if demand_allowed else t.get('unlock', 'Explore Premium') }}
-      </button>
-      <button class="action-help" type="button" popovertarget="joinHint" aria-label="{{ t['join_benefits'] }}">ⓘ</button>
-      <div id="joinHint" class="action-hint" popover="auto">{{ t['join_hint'] }}</div>
-    </div>
+    <button class="text-btn text-accent premium-waitlist-link" type="button" id="explorePremiumBtn">
+      {{ t.waitlist_title }}
+    </button>
 
     <!-- DEMAND GAUGE -->
     <section class="card gauge-card hidden">
@@ -432,8 +422,8 @@
             t.get('high', 'High') }}</text>
         </svg>
         <button class="gauge-btn small {% if not demand_allowed %}unlock-styled{% endif %}" id="demandGoBtn" disabled
-          data-label-go="{{ t.get('go', 'GO') }}" data-label-unlock="{{ t.get('unlock', 'Explore Premium') }}">
-          {{ t.get('go', 'GO') if demand_allowed else t.get('unlock', 'Explore Premium') }}
+          data-label-go="{{ t.get('go', 'GO') }}" data-label-unlock="{{ t.waitlist_title }}">
+          {{ t.get('go', 'GO') if demand_allowed else t.waitlist_title }}
         </button>
       </div>
       <div class="message-board" id="demandMessage" aria-live="polite" data-label-ready="{{ t.get('ready', 'Ready') }}"
@@ -517,13 +507,9 @@
         </div>
 
         <!-- CTA -->
-        {% if not demand_allowed %}
         <div class="modal-footer">
-          <button class="cta-unlock" id="userUpgradeBtn">
-            {{ t['unlock'] }}
-          </button>
+          <button class="cta-unlock" id="userUpgradeBtn" type="button">{{ t.waitlist_title }}</button>
         </div>
-        {% endif %}
       </div>
     </dialog>
 
@@ -722,111 +708,63 @@
       </div>
     </dialog>
 
-    <!-- 4. PREMIUM MODAL (DEEP NAVY THEME) -->
-    <dialog class="modal-layer theme-navy" id="supportModalLayer" aria-labelledby="supportModalTitle">
+    <dialog class="modal-layer theme-navy ph-no-capture ph-privacy-block sentry-block"
+      id="premiumWaitlistLayer" aria-labelledby="premiumWaitlistTitle" aria-describedby="premiumWaitlistIntro">
       <div class="modal">
         <div class="modal-head">
-          <h2 class="modal-title" id="supportModalTitle">{{ t["unlock"] }}
-          </h2>
-          <button class="modal-close" type="button" data-close="supportModalLayer"
+          <h2 class="modal-title" id="premiumWaitlistTitle">{{ t.waitlist_title }}</h2>
+          <button class="modal-close" type="button" data-close="premiumWaitlistLayer"
             aria-label="{{ t.get('close', 'Close') }}">✕</button>
         </div>
         <div class="modal-body">
-
-          <!-- Step 1: Email & Plan Selection -->
-          <div class="modal-stack purchase-step" id="purchaseStep1">
-            <div class="option-meta">{{ t['join_hint'] }}</div>
-
-            <div class="field-group">
-              <label class="field-label">1. {{ t.get('select_pass', 'Select Access Level') }}</label>
-              <div class="plan-cards" id="planGrid" role="radiogroup">
-                <!-- 1 Day Pass (Active State) -->
-                <button type="button" class="plan-card active" data-plan="sim_1_day" role="radio" aria-checked="true">
-                  <div class="plan-header">
-                    <span class="plan-name">{{ t.get('pass_1_day', '1 Day Pass') }}</span>
-                    <span class="plan-check">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </span>
-                  </div>
-                  <div class="plan-desc">Premium</div>
-                </button>
-
-                <!-- 3 Day Pass -->
-                <button type="button" class="plan-card plan-card-disabled" data-plan="sim_3_day" role="radio" aria-checked="false"
-                  disabled>
-                  <div class="plan-header">
-                    <span class="plan-name">{{ t.get('pass_3_day', '3 Day Pass') }}</span>
-                    <span class="plan-check">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </span>
-                  </div>
-                  <div class="plan-desc">Premium</div>
-                  <div class="plan-disabled-label">{{ t.get('coming_soon', 'Coming soon') }}</div>
-                </button>
+          <p class="option-meta" id="premiumWaitlistIntro">
+            {{ t.waitlist_intro }}
+          </p>
+          <form class="modal-stack premium-waitlist-form" id="premiumWaitlistForm"
+            data-label-submit="{{ t.waitlist_submit }}" data-label-joining="{{ t.waitlist_joining }}"
+            data-label-choose-error="{{ t.waitlist_choose_error }}" data-label-security-error="{{ t.waitlist_security_error }}"
+            data-label-security-unavailable="{{ t.waitlist_security_unavailable }}" data-label-save-error="{{ t.waitlist_save_error }}"
+            method="post" action="/api/waitlist">
+            <fieldset class="waitlist-interests" aria-describedby="waitlistInterestsHint">
+              <legend class="field-label">{{ t.waitlist_question }}</legend>
+              <p class="option-meta" id="waitlistInterestsHint">{{ t.waitlist_hint }}</p>
+              <div class="plan-cards">
+                <label class="plan-card waitlist-option">
+                  <input type="checkbox" name="interests" value="quiet_nearby">
+                  <span>{{ t.waitlist_quiet }}</span>
+                </label>
+                <label class="plan-card waitlist-option">
+                  <input type="checkbox" name="interests" value="newly_built_property">
+                  <span>{{ t.waitlist_new_build }}</span>
+                </label>
+                <label class="plan-card waitlist-option waitlist-demand">
+                  <input type="checkbox" name="interests" value="high_demand_nearby">
+                  <span>{{ t.waitlist_demand }}</span>
+                </label>
               </div>
-            </div>
-
+            </fieldset>
             <label class="field">
-              <span class="field-label">2. {{ t['email_address'] }}</span>
-              <input type="email" id="purchaseEmail" class="modal-input" inputmode="email" autocomplete="email"
-                placeholder="you@example.com">
-              <div class="inline-error" id="purchaseEmailError" role="alert"></div>
+              <span class="field-label">{{ t.get('email_address', 'Email address') }}</span>
+              <input type="email" name="email" class="modal-input" autocomplete="email"
+                maxlength="254" placeholder="you@example.com" required>
             </label>
-
-            <!-- Turnstile Security Widget -->
+            <label class="waitlist-consent">
+              <input type="checkbox" name="consent" required>
+              <span>{{ t.waitlist_consent }}</span>
+            </label>
+            <a class="text-btn text-accent" href="/privacy" target="_blank" rel="noopener">{{ t.waitlist_privacy }}</a>
             <div class="cf-turnstile-container">
-              <div id="unlock-turnstile-widget" data-sitekey="{{ turnstile_site_key }}" data-theme="dark"></div>
-              <div class="turnstile-status-msg" id="unlockTurnstileStatusMsg" data-turnstile-status="idle" aria-live="polite"></div>
+              <div id="waitlistTurnstileWidget" data-sitekey="{{ turnstile_site_key }}" data-theme="dark"></div>
+              <div id="waitlistTurnstileStatus" class="turnstile-status-msg" aria-live="polite"></div>
             </div>
-
-            <div class="button-group">
-              <!-- The Glowing "GO" Button Style -->
-              <button class="modal-primary btn-glow" type="button" id="proceedToPaymentBtn">
-                <span class="btn-text">{{ t['join_research_cta'] }}</span>
-                <span class="btn-spinner hidden">⟳</span>
-              </button>
-            </div>
-
-            <!-- Trust Signals -->
-            <div class="trust-signals">
-              {{ t['purchase_privacy_note'] }}
-            </div>
-
-            <div class="secondary-actions">
-              <div class="text-muted" id="resendTurnstileHint">{{ t.get('complete_security_resend', 'Complete a fresh
-                security check to enable resend.') }}</div>
-              <span class="text-muted">{{ t.get('already_paid', 'Already have an active pass?') }}</span>
-              <button class="text-btn text-accent" type="button" id="resendLinkBtn">{{ t.get('resend_link', 'Resend
-                Access Link') }}</button>
-            </div>
-          </div>
-
-          <!-- Step 2: Processing -->
-          <div class="modal-stack purchase-step hidden" id="purchaseStep2">
-            <div class="processing-state">
-              <div class="spinner-large">⟳</div>
-              <div class="option-title">{{ t['preparing_checkout'] }}</div>
-            </div>
-            <button class="modal-secondary" type="button" id="cancelPaymentBtn">{{ t.get('cancel', 'Cancel') }}</button>
-            <div class="inline-error" id="purchaseRedirectError" role="alert"></div>
-          </div>
-
-          <!-- Step 3: Resend Confirmation -->
-          <div class="modal-stack purchase-step hidden" id="purchaseStep3">
-            <div class="option-card text-center">
-              <div class="option-title">📧 {{ t.get('check_your_email', 'Check Your Email') }}</div>
-              <div class="option-meta" id="resendMessage">
-                {{ t.get('resend_success_msg', "We've sent a secure access link to your email. Click it to activate your
-                pass.") }}
-              </div>
-            </div>
-            <button class="modal-secondary" type="button" data-close="supportModalLayer">{{ t.get('got_it', 'Got It')
-              }}</button>
-          </div>
+            <div class="inline-error" id="waitlistError" role="alert"></div>
+            <button class="modal-primary btn-glow" type="submit" id="waitlistSubmit" disabled>{{ t.waitlist_submit }}</button>
+          </form>
+          <section class="modal-stack hidden" id="waitlistSuccess">
+            <h3 class="option-title" id="waitlistSuccessTitle" tabindex="-1">{{ t.waitlist_success }}</h3>
+            <p class="option-meta">{{ t.waitlist_success_note }}</p>
+            <button class="modal-secondary" type="button" data-close="premiumWaitlistLayer">{{ t.waitlist_done }}</button>
+          </section>
         </div>
       </div>
     </dialog>
@@ -1078,7 +1016,7 @@
       <button type="button" class="picker-alt" id="pickerBack">{{ t.map_options }}</button>
     </div>
   </dialog>
-  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.15"></script>
+  <script nonce="{{ csp_nonce }}" src="/static/app.js?v=1.2.16-waitlist"></script>
   <script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 

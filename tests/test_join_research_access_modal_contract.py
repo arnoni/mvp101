@@ -1,40 +1,45 @@
+import re
 from pathlib import Path
 
+from app.services.i18n import LANG_META, get_translations
 
-def test_disabled_72_hour_card_is_native_disabled_button_with_label():
+
+def test_waitlist_offers_three_independent_features_and_email_only():
     template = Path("templates/index.html").read_text(encoding="utf-8")
-    card_anchor = 'class="plan-card plan-card-disabled" data-plan="sim_3_day"'
-    assert card_anchor in template
-    snippet = template[template.index(card_anchor): template.index(card_anchor) + 220]
-    assert "disabled" in snippet
-    assert "aria-disabled" not in snippet
-    assert "tabindex" not in snippet
-    assert 't.get(\'coming_soon\', \'Coming soon\')' in template
+    form = template.split('id="premiumWaitlistForm"', 1)[1].split("</form>", 1)[0]
+    for interest in ("quiet_nearby", "newly_built_property", "high_demand_nearby"):
+        assert f'type="checkbox" name="interests" value="{interest}"' in form
+    assert 'type="email" name="email"' in form
+    assert 'type="tel"' not in form
 
 
-def test_frontend_keeps_sim_1_day_submission_and_disabled_click_analytics_payload():
-    app_js = Path("static/app.js").read_text(encoding="utf-8")
-    assert "const plan = 'sim_1_day';" in app_js
-    assert "plan,\n            turnstile_token" in app_js
-    assert "disabled_access_level_clicked" in app_js
-    assert "join_research_access_modal" in app_js
-    assert "72_hour_preview" in app_js
-    assert "disabled_not_available_in_simulated_flow" in app_js
+def test_legacy_registration_and_resend_are_unavailable_in_frontend():
+    template = Path("templates/index.html").read_text(encoding="utf-8")
+    app_js = Path("public/static/app.js").read_text(encoding="utf-8")
+    assert 'id="supportModalLayer"' not in template
+    assert 'id="resendLinkBtn"' not in template
+    assert "/api/billing/unlock-intent" not in app_js
+    assert "/api/auth/magic-link" not in app_js
+    assert 'apiPost("/api/waitlist"' in app_js
 
 
-def test_frontend_modal_state_and_support_close_reset_are_wired():
-    app_js = Path("static/app.js").read_text(encoding="utf-8")
+def test_waitlist_copy_exists_in_each_supported_language():
+    template = Path("templates/index.html").read_text(encoding="utf-8")
+    keys = set(re.findall(r"t\.(waitlist_\w+)", template))
+    assert "waitlist_demand" in keys
+    for locale in LANG_META:
+        translations = get_translations(locale)
+        assert all(translations.get(key) for key in keys), locale
+
+
+def test_waitlist_close_clears_form_and_aborts_pending_request():
+    app_js = Path("public/static/app.js").read_text(encoding="utf-8")
     assert 'modals: { active: null }' in app_js
     assert 'el.dispatchEvent(new CustomEvent("modal:close"' in app_js
-    assert "state.unlock.submitting = false;" in app_js
-
-
-def test_frontend_persists_intent_id_before_intent_created_early_return():
-    app_js = Path("static/app.js").read_text(encoding="utf-8")
-    persist_marker = "if (data?.intent_id) {\n        sessionStorage.setItem(\"last_payment_intent_id\", data.intent_id);\n      }"
-    early_return_marker = 'if (data?.ok !== true || data?.status !== "magic_link_sent") {'
-    assert persist_marker in app_js
-    assert app_js.index(persist_marker) < app_js.index(early_return_marker)
+    assert "onClose: resetWaitlistModal" in app_js
+    reset = app_js.split("function resetWaitlistModal()", 1)[1].split("async function", 1)[0]
+    assert "waitlistRequest?.abort()" in reset
+    assert "form.reset()" in reset
 
 
 def test_auth_magic_landing_accepts_request_object_for_cookie_and_state_reads():

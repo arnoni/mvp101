@@ -2456,3 +2456,56 @@ button:disabled {
 .success-title { font-size: 24px; margin: 0 0 8px; font-weight: 700; }
 .success-msg { color: rgba(255,255,255,0.7); font-size: 15px; line-height: 1.5; margin: 0; }
 .hidden { display: none !important; }
+
+.premium-waitlist-link {
+  display: block;
+  margin: 0.5rem auto 1rem;
+}
+
+.premium-waitlist-form {
+  margin-top: 1rem;
+}
+
+.waitlist-interests {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.waitlist-interests .option-meta {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.theme-navy .waitlist-option,
+.waitlist-consent {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+
+.theme-navy .waitlist-option:has(input:checked) {
+  border-color: var(--border-active);
+}
+
+.theme-navy .waitlist-demand {
+  grid-column: 1 / -1;
+}
+
+.theme-navy .waitlist-option:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.waitlist-option input,
+.waitlist-consent input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #ff6326;
+}
+
+#waitlistSuccess {
+  margin-top: 1rem;
+}

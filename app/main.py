@@ -324,8 +324,10 @@ from app.api.routes import router as api_router
 from app.api.auth import router as auth_router
 from app.api.webhooks import router as webhooks_router
 from app.api.billing import router as billing_router
+from app.api.waitlist import router as waitlist_router
 
 app.include_router(api_router, prefix="/api")
+app.include_router(waitlist_router, prefix="/api")
 app.include_router(auth_router, prefix="/api/auth")
 app.include_router(webhooks_router, prefix="/api/webhooks")
 app.include_router(billing_router, prefix="/api/billing")
@@ -580,6 +582,11 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    if request.url.path == "/api/waitlist":
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "Enter a valid email, select an interest, and confirm consent."},
+        )
     error_id = str(uuid.uuid4())
     logger.warning(
         "validation_error",

@@ -211,6 +211,7 @@ async def verify_turnstile(
     source: str | None = None,
     origin: str | None = None,
     hostname: str | None = None,
+    use_cache: bool = True,
 ) -> bool:
     """
     Verify a Cloudflare Turnstile token with Cloudflare's server-side API.
@@ -234,7 +235,11 @@ async def verify_turnstile(
         )
         return False
 
-    cache_key = _turnstile_cache_key(anon_id=anon_id, client_ip=client_ip, user_agent=user_agent)
+    cache_key = (
+        _turnstile_cache_key(anon_id=anon_id, client_ip=client_ip, user_agent=user_agent)
+        if use_cache
+        else None
+    )
     if await _read_turnstile_cache(cache_key):
         return True
 
