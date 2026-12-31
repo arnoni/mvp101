@@ -745,7 +745,7 @@
   const debouncedParseHeroLocation = debounce(parseHeroLocation, 350);
 
   function productSearchErrorMessage(code) {
-    if (code === "FREE_DAILY_QUOTA_EXCEEDED") return copy.uiQuota || "You've reached today's check limit. Try again tomorrow.";
+    if (code === "FREE_DAILY_QUOTA_EXCEEDED") return copy.uiQuota || "Search is unavailable right now. Please try again later.";
     if (code === "IP_RATE_LIMIT_EXCEEDED") return copy.uiBusy || "Too many requests. Please wait a moment and try again.";
     if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_INVALID") return copy.uiVerify || "Verification failed. Please try again.";
     if (code === "SEARCH_IN_FLIGHT") return copy.uiRunning || "A search for this location is already running. Please wait.";
@@ -767,7 +767,7 @@
       heroTurnstile.init();
     }
     const props = { tier: AccessState.get().tier, attempt_id: attemptId };
-    if (code === "FREE_DAILY_QUOTA_EXCEEDED") { captureEvent("search_quota_exceeded", props); openJoinResearchModal("quota_exceeded_search"); }
+    if (code === "FREE_DAILY_QUOTA_EXCEEDED") captureEvent("search_quota_exceeded", props);
     if (code === "IP_RATE_LIMIT_EXCEEDED") captureEvent("search_rate_limited", props);
     if (code === "SEARCH_TEMPORARILY_THROTTLED") captureEvent("search_throttled", props);
     return { message: productSearchErrorMessage(code), handled: HANDLED_SEARCH_ERROR_CODES.has(code) }; }
@@ -1309,9 +1309,7 @@
   const debouncedParseReportLocation = debounce(parseReportLocation, 350);
   function reportSubmissionMessage(err, code) {
     if (err.status === 429) {
-      return code === "daily_report_quota_exceeded"
-        ? copy.uiReportLimit || "You've reached today's report limit. Please try again tomorrow."
-        : copy.uiReportWait || "Please wait a moment before sending another report.";
+      return copy.uiReportWait || "Please wait a moment before sending another report.";
     }
     if (code === "turnstile_failed" || code === "turnstile_required") {
       return copy.uiReportVerify || "Please complete the security check again, then send your report.";

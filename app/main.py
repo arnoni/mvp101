@@ -464,7 +464,7 @@ async def root(request: Request, lang: str = "en"):
     checks_today = max(0, limit - quota_remaining)
     tdict = get_translations(lang)
     if not can_search:
-        status_text = tdict.get("status_limit", "Daily limit reached")
+        status_text = tdict.get("status_limit", "Search unavailable")
         state = "limit"
     elif checks_today == 0:
         status_text = tdict.get("status_quiet", "Quiet check available")
