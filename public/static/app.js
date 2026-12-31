@@ -481,7 +481,7 @@
       const style = window.getComputedStyle ? window.getComputedStyle(slot) : null;
       if (style && (style.display === "none" || style.visibility === "hidden")) return false;
       const rect = el.getBoundingClientRect?.();
-      return Boolean((rect?.width || el.offsetWidth) > 0 && (rect?.height || el.offsetHeight) > 0);
+      return Boolean((rect?.width || el.offsetWidth) > 0);
     }
     function waitForVisible(el) {
       const startedAt = Date.now();
@@ -1061,11 +1061,8 @@
         turnstile_token: token,
       }, { signal: controller.signal });
       if (waitlistRequest !== controller) return;
-      waitlistTurnstile.destroy();
-      form.reset();
-      form.classList.add("hidden");
-      $("waitlistSuccess").classList.remove("hidden");
-      $("waitlistSuccessTitle").focus();
+      closeModal("premiumWaitlistLayer");
+      notify($("waitlistSuccessTitle").textContent, "success");
     } catch (error) {
       if (waitlistRequest !== controller) return;
       setText("waitlistError", error.status === 403
